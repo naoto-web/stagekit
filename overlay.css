@@ -4685,3 +4685,6 @@ html.sp28 .sp-strip .sp-item.sp-cxl .sp-cxlm { align-self: center; font-size: 17
   transition: transform .15s cubic-bezier(.2, 1.7, .4, 1), opacity .05s; animation: nmnShake .08s linear .15s 10; }
 .fx-nmn .nmn-serif.off { opacity: 0; transform: scale(1.15) rotate(-3deg); transition: opacity .3s, transform .3s; }
 @keyframes nmnShake { 0%, 100% { translate: 0 0; } 25% { translate: -.5cqw .3cqw; } 75% { translate: .5cqw -.3cqw; } }
+
+/* #53（11/29 Naoto）①2人とも予想なしで1つの表に見せるとき（tk-join）は締切ハンコを右上の1個だけ。&tkjstamp=0 で旧 */
+html.tkj1stamp .talk-band.tk-join > .panel.slot-a .rc-closed::after { display: none; }

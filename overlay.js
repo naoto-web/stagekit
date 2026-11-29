@@ -2189,6 +2189,8 @@
   /* §135（10/15 Naoto）①2人とも予想なし（左1〜18・右19〜36）＝1つの表に見せる：白い本文の真ん中の線を消す・右の「場R 3連単オッズ人気順」は隠す
      （CSS .talk-band.tk-join）・左右の表の大きさを小さいほうにそろえる（別々に合わせると字の大きさ・行の高さがずれた）。&tkjoin=0 で旧 */
   var TKJOIN = params.get("tkjoin") !== "0";
+  /* #53（11/29 Naoto）1つの表に見せているときは「締切」ハンコを右上の1個だけに（左＝slot-a のハンコを CSS で隠す）。&tkjstamp=0 で旧 */
+  if (params.get("tkjstamp") !== "0") document.documentElement.classList.add("tkj1stamp");
   function tkJoinScale() {
     var ba = $("tband-pred-a"), bb = $("tband-pred-b"), wrap = ba && ba.closest(".talk-band");
     if (!wrap || !bb) return;
