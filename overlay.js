@@ -117,7 +117,7 @@
      &subv=tight＝正方形バッジ版／&subv=col＝着順の列（見送り案）／&subv=0＝従来 */
   var SUBV = params.get("subv") || "slim";
   /* #49（11/28 Naoto「3場配信の時、NEXT欄に入らない分は交互に表示」）NEXTに出せるレースが2つ以上なら NXROT 秒ごとに順番に。見出しに「●○」。&nxrot=秒・0 で旧 */
-  var NXROT = params.has("nxrot") ? Math.max(0, +params.get("nxrot") || 0) : 8;
+  var NXROT = params.has("nxrot") ? Math.max(0, +params.get("nxrot") || 0) : 15; // 12/5 Naoto「切り替えが頻繁すぎる」8→15秒
   var nxMulti = false, nxTick = 0, nxLast = null, nxPrevKey = {}; // nxMulti＝どこかのNEXT欄が2つ以上を回している／nxLast＝直前に選んだ {i, n}
   /* 🔄11/28 Naoto「ドアがバタンってなるパターン」＝切り替えは2段階：①今の中身が出ていく（.nx-out・0.28秒）→②描き直して新しい中身が入る（.nx-swap）。
      動きの種類＝&nxanim=drop（既定＝11/28 Naoto「C案」・上から落ちて弾む）｜door（左の蝶番でバタン）｜spin（くるっと回転）｜slide（横にスライド） */
