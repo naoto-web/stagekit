@@ -3796,6 +3796,9 @@
           : el.classList.contains("stc-vr") && el.parentElement ? el.parentElement : el;
         if (hit) { if (tg.getAttribute("data-vc") !== String(hit)) tg.setAttribute("data-vc", hit); }
         else if (tg.hasAttribute("data-vc")) tg.removeAttribute("data-vc");
+        // 12/5 #55 勝ち上がり条件の行（見出しの帯のすぐ下）も見出しと同じ色に
+        var kcRow = el.classList.contains("sl-vr") && tg.parentElement ? tg.parentElement.querySelector(".sl-kachi") : null;
+        if (kcRow) { if (hit) { if (kcRow.getAttribute("data-vc") !== String(hit)) kcRow.setAttribute("data-vc", hit); } else if (kcRow.hasAttribute("data-vc")) kcRow.removeAttribute("data-vc"); }
       });
     };
     setInterval(vcolApply, 1000);
@@ -5118,6 +5121,7 @@
       }
     }
   }
+  if (params.get("kcgap") != null) document.documentElement.style.setProperty("--kcgap", (parseFloat(params.get("kcgap")) || 0) + "px"); // 12/5 #55 見比べ用
   function renderStartListInto(ids, vName, rNo) {
     var el = $(ids.list);
     if (!el) return;
