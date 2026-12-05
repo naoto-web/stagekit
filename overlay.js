@@ -5057,8 +5057,66 @@
 
   /* §144（10/16 Naoto）出走表の見出し（①③・空席ワイプ）にもグレードの札・ガールズの♥（§142と同じ札）。&slgb=0 で出さない */
   var SLGB = params.get("slgb") !== "0";
+  /* 12/5（しょーたの要望）出走表の見出しに開催何日目の札（初日＝青・最終日＝赤・ほかは灰色＝明日の出走表の札と同じ色分け）。
+     &slnj=vr＝場名Rの右／&slnj=0＝出さない。時刻表に nichiji が無い場（オッズパーク経路）は何も出さない */
+  var SLNJ = params.get("slnj") === "0" ? "" : params.get("slnj") === "vr" ? "vr" : "cls";
+  function slNj(vName) {
+    var nj = "";
+    ((timetable && timetable.venues) || []).forEach(function (tv) { if (tv.name === vName) nj = String(tv.nichiji || ""); });
+    return nj ? '<span class="sl-nj' + (nj === "最終日" ? " nj-last" : nj === "初日" ? " nj-first" : "") + '">' + esc(nj) + "</span>" : "";
+  }
   function slBadges(vName, rNo, race) {
-    return SLGB && vName && rNo ? '<span class="sl-gb">' + gradeBadge(vName) + girlsBadge(vName, rNo, race) + "</span>" : "";
+    return SLGB && vName && rNo ? '<span class="sl-gb">' + gradeBadge(vName) + girlsBadge(vName, rNo, race) + (SLNJ === "vr" ? slNj(vName) : "") + "</span>" : "";
+  }
+  /* 12/5（しょーたの要望・第2段）出走表の見出しの下に勝ち上がり条件の1行。&slkc=1 全文1行／&slkc=2 全文2行／&slkc=0 出さない */
+  var SLKC = params.get("slkc") === "0" ? "" : params.get("slkc") === "1" ? "1" : params.get("slkc") === "2" ? "2" : "chip";
+  /** 「1着〜3着は決勝、4着〜6着は特秀へ」→ [{who:"1〜3着", to:"決勝"}, …]（「全員準決勝へ」→ who=全員） */
+  function kachiParts(t) {
+    return String(t).replace(/へ$/, "").split("、").map(function (c) {
+      var m = /^(.+)は(.+)$/.exec(c) || /^(全員)(.+)$/.exec(c);
+      if (!m) return { who: "", to: c };
+      return { who: m[1].replace(/(\d)着〜(\d)着/g, "$1〜$2着"), to: m[2] };
+    });
+  }
+  function slKachi(el, race) {
+    var box = el.previousElementSibling;
+    if (!box || !box.classList.contains("sl-kachi")) box = null;
+    // kachi＝GAS（kachiagari.gs）の [{w:"1〜3着", t:"決勝"}, …]。文字列（「1着〜3着は決勝、…へ」）でも受ける
+    var raw = race ? race.kachi : "";
+    var arr = Object.prototype.toString.call(raw) === "[object Array]" ? raw.map(function (p) { return { who: String(p.w || ""), to: String(p.t || "") }; }) : null;
+    var t = !SLKC || !race ? "" : arr ? (arr.length ? arr.map(function (p) { return p.who + "は" + p.to; }).join("、") + "へ" : "") : String(raw || "").replace(/～/g, "〜").trim();
+    if (!t) { if (box) box.parentNode.removeChild(box); return; }
+    if (!box) { box = document.createElement("div"); box.className = "sl-kachi"; el.parentNode.insertBefore(box, el); }
+    var html;
+    if (SLKC === "chip") {
+      // 12/5 Naoto決定＝札はいつも1行。①いちばん下の行き先は出さない（残り全員なので逆算できる）②残りが1行に入ればそのまま ③入らなければいちばん上の札だけ。行き先が1つ（全員）のときはそのまま出す
+      var ps = arr || kachiParts(t);
+      if (ps.length > 1) ps = ps.slice(0, -1);
+      var chip = function (p) { return '<span class="kc-c">' + (p.who ? '<span class="kc-w">' + esc(p.who).replace(/・/g, '<i class="kc-d">・</i>') + "</span>" : "") + '<b class="kc-to">' + esc(p.to) + "</b></span>"; };
+      if (params.get("kcd") != null) box.style.setProperty("--kcd", (parseFloat(params.get("kcd")) || 0) + "px"); // 見比べ用：&kcd=0〜（「・」の左右の余白px・既定3）
+      html = ps.map(chip).join("");
+      box.className = "sl-kachi kc-chip";
+      var key = html + "|" + box.clientWidth; // 幅が変わったら測り直す（非表示のあいだは幅0）
+      if (box._key === key) return;
+      box._key = key; box.innerHTML = html;
+      var kc = box.children;
+      if (kc.length > 1 && kc[kc.length - 1].offsetTop > kc[0].offsetTop + 2) box.innerHTML = chip(ps[0]);
+      return;
+    } else if (SLKC === "2") {
+      var cs = t.split("、"), best = 1, bd = 1e9;
+      for (var i = 1; i < cs.length; i++) { var d = Math.abs(cs.slice(0, i).join("、").length - cs.slice(i).join("、").length); if (d < bd) { bd = d; best = i; } }
+      html = cs.length < 2 ? '<span class="kc-l">' + esc(t) + "</span>" : '<span class="kc-l">' + esc(cs.slice(0, best).join("、")) + '、</span><span class="kc-l">' + esc(cs.slice(best).join("、")) + "</span>";
+    } else html = '<span class="kc-l">' + esc(t) + "</span>";
+    box.className = "sl-kachi kc-" + SLKC;
+    if (box._html !== html) { box.innerHTML = html; box._html = html; }
+    if (SLKC !== "chip" && box.clientWidth) { // 全文＝入るまで字を小さく
+      for (var fs = 17; fs >= 10; fs--) {
+        box.style.fontSize = fs + "px";
+        var over = false;
+        Array.prototype.forEach.call(box.querySelectorAll(".kc-l"), function (l) { if (l.scrollWidth > l.clientWidth + 0.5) over = true; });
+        if (!over) break;
+      }
+    }
   }
   function renderStartListInto(ids, vName, rNo) {
     var el = $(ids.list);
@@ -5077,11 +5135,12 @@
       if (vName && rNo) {
         // §144 場名Rの右にグレードの札・ガールズの♥（sl-vr の中＝見出しの縮小計算に札の幅も入る）
         subEl.innerHTML = '<b class="sl-vr">' + esc(vName) + " " + rNo + "R" + slBadges(vName, rNo, race) + "</b>" +
-          (race && race.cls ? '<span class="sl-cls">' + esc(race.cls) + "</span>" : "");
+          (race && race.cls ? '<span class="sl-cls">' + (SLNJ === "cls" ? slNj(vName) : "") + esc(race.cls) + "</span>" : "");
       } else {
         subEl.textContent = "";
       }
     }
+    if (ids === SL_TALK || ids === SL_TK) slKachi(el, race && race.racers && race.racers.length ? race : null); // 12/5 第2段＝行の高さの計算（fitSl2）より前に置く
     if (!race || !race.racers || !race.racers.length) {
       el.innerHTML = '<li class="slist-empty">出走表データ取得待ち</li>';
       // 前のレースのライン行を残さない（別レースの並びが出たままになるのを防ぐ）
@@ -5693,7 +5752,7 @@
           (cmp ? "" : '<span class="role sep">' + esc(STC_ROLE[roles[p.no]] || "") + "</span>") + "</div>";
       }).join("");
       html = '<div class="stc-hd"><b class="stc-vr">' + esc(vName + " " + rNo + "R") + slBadges(vName, rNo, race) + "</b>" +
-        (race.cls ? '<span class="stc-cls">' + esc(race.cls) + "</span>" : "") +
+        (race.cls ? '<span class="stc-cls">' + (SLNJ === "cls" ? slNj(vName) : "") + esc(race.cls) + "</span>" : "") +
         (race.lineType ? '<span class="stc-lt">' + esc(race.lineType) + "</span>" : "") + "</div>" +
         '<div class="stc-row stc-th"><span>車</span><span>選手名</span><span>級</span><span>脚</span>' +
         '<span class="sc">得点</span>' + (cmp ? '<span class="n sep">B</span><span class="n">H</span><span class="n">S</span></div>' : '<span class="n sep">逃</span><span class="n">捲</span><span class="n">差</span>' +

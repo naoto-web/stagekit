@@ -4688,3 +4688,21 @@ html.sp28 .sp-strip .sp-item.sp-cxl .sp-cxlm { align-self: center; font-size: 17
 
 /* #53（11/29 Naoto）①2人とも予想なしで1つの表に見せるとき（tk-join）は締切ハンコを右上の1個だけ。&tkjstamp=0 で旧 */
 html.tkj1stamp .talk-band.tk-join > .panel.slot-a .rc-closed::after { display: none; }
+
+/* 12/5（しょーたの要望）出走表の見出しの「何日目」の札。字の大きさは置いた先（種目・場名R）に比例。&slnj=0 で出さない */
+.sl-nj { display: inline-block; font-size: .82em; font-weight: 800; line-height: 1.3; padding: 0 .4em; border-radius: 4px; white-space: nowrap;
+  border: 1.5px solid #9ca3af; color: #374151; background: #fff; text-shadow: none; opacity: 1; margin-right: .4em; vertical-align: .08em; }
+.sl-nj.nj-first { border-color: #2563eb; color: #1d4ed8; }
+.sl-nj.nj-last { border-color: #dc2626; color: #fff; background: #dc2626; }
+.sl-gb .sl-nj { font-size: .5em; margin: 0 0 0 .4em; vertical-align: .3em; }
+
+/* 12/5（しょーたの要望・第2段）出走表の見出しの下の勝ち上がり条件。&slkc=0 で出さない */
+.sl-kachi { flex: 0 0 auto; box-sizing: border-box; padding: 3px 8px; background: #fff7d6; border-bottom: 1px solid #d9c98a; color: #14204a; font-weight: 800; line-height: 1.25; }
+.sl-kachi .kc-l { display: block; white-space: nowrap; overflow: hidden; text-align: center; }
+.sl-kachi.kc-chip { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 6px; font-size: 16px; }
+.sl-kachi .kc-c { display: inline-flex; align-items: center; white-space: nowrap; border: 1.5px solid #14204a; border-radius: 5px; overflow: hidden; background: #fff; }
+.sl-kachi .kc-w { padding: 0 5px; }
+.sl-kachi .kc-d { font-style: normal; margin: 0 var(--kcd, 3px); }
+.sl-kachi .kc-to { padding: 0 6px; background: #14204a; color: #fff; font-weight: 800; }
+.sl-kachi .kc-c:first-child { border-color: #c81e1e; }
+.sl-kachi .kc-c:first-child .kc-to { background: #c81e1e; }
