@@ -5201,7 +5201,9 @@
   var SL2 = params.get("sl2") !== "0"; // 9/27 本番化（Naoto OK）＝既定ON。&sl2=0 で旧1段版
   var TKSL2 = params.get("tksl2") !== "0"; // 9/30 本番化（Naoto「③の出走表も①と同じ内容に」）＝③レース展開の左の出走表も2段版。&tksl2=0 で③だけ旧1段版
   var SL2_LINE = params.get("slline") !== "0"; // 9/27 本番化（Naoto OK）＝既定ON。&slline=0 で車番順
-  var SL2_COLS = [{ i: 4, h: "B" }, { i: 5, h: "H" }, { i: 6, h: "S" }, { i: 7, h: "勝率" }];
+  // 12/6 Naoto＝S→H→B の順に（&shb=0 で旧 B→H→S）
+  var SHB = params.get("shb") !== "0";
+  var SL2_COLS = SHB ? [{ i: 6, h: "S" }, { i: 5, h: "H" }, { i: 4, h: "B" }, { i: 7, h: "勝率" }] : [{ i: 4, h: "B" }, { i: 5, h: "H" }, { i: 6, h: "S" }, { i: 7, h: "勝率" }];
   // 🧪&sl3=1（9/27 Naoto「名前をもっと大きく」）＝勝率の列を消して名前の欄を広げる／補充・追加は名前全体を（ ）で囲む
   // 🧪&vth=1（9/27 Naoto「タイマーの場名をもっと大きく」）＝①のタイマー見出しを拡大（CSS html.vth）。入らないカードは fitTimerHeads が縮める
   if (params.get("vth") !== "0") document.documentElement.classList.add("vth"); // 9/27 本番化（Naoto OK）＝既定ON。&vth=0 で旧
@@ -5718,7 +5720,8 @@
       var gaps = ord.filter(function (o) { return o.gap; }).length;
       var rh = Math.min(STC_ROW, Math.floor(((cmp ? STC_H_CMP : STC_H) - STC_HD - STC_TH - gaps * STC_GAP) / ord.length));
       // 列の区切り（mid＝右の列を広げて線を左右の数字のまん中へ・試作4〜5のNaoto指定）
-      var SEP = { 0: 1, 4: 1, 7: 1 };
+      var SEP = SHB ? { 0: 1, 6: 1, 7: 1 } : { 0: 1, 4: 1, 7: 1 }; // 区切り線は組の先頭（S→H→B なら S＝st[6]）
+      var COLI = cmp ? (SHB ? [6, 5, 4] : [4, 5, 6]) : (SHB ? [0, 1, 2, 3, 6, 5, 4, 7, 8, 9] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
       // ②③＝得点の右に B H S（9/25 Naoto）＝得点｜Bに区切り線
       var gapRow = cmp
         ? '<div class="stc-row stc-gap">' + new Array(6).join("<span></span>") + '<span class="sep"></span><span></span><span></span></div>'
@@ -5735,7 +5738,8 @@
         var sub = one ? (p.pref || "") : [p.pref, c.t ? c.t + "期" : "", age].filter(Boolean).join(" ");
         var jm = isJimoto(vName, p.pref); // 地元＝名前と府県を濃い金（§52）
         var nums = "";
-        for (var i = (cmp ? 4 : 0); i < (cmp ? 7 : 10); i++) { // ②③＝B H S（st[4..6]）だけ
+        for (var ci = 0; ci < COLI.length; ci++) { // ②③＝S H B（st[6..4]）だけ
+          var i = COLI[ci];
           var v = String(st[i] == null ? "" : st[i]).trim();
           var rk = bhsRank[i], fv = parseFloat(v);
           var tcls = rk && fv > 0 ? (fv === rk[0] ? " top1" : fv === rk[1] ? " top2" : "") : "";
@@ -5759,8 +5763,8 @@
         (race.cls ? '<span class="stc-cls">' + (SLNJ === "cls" ? slNj(vName) : "") + esc(race.cls) + "</span>" : "") +
         (race.lineType ? '<span class="stc-lt">' + esc(race.lineType) + "</span>" : "") + "</div>" +
         '<div class="stc-row stc-th"><span>車</span><span>選手名</span><span>級</span><span>脚</span>' +
-        '<span class="sc">得点</span>' + (cmp ? '<span class="n sep">B</span><span class="n">H</span><span class="n">S</span></div>' : '<span class="n sep">逃</span><span class="n">捲</span><span class="n">差</span>' +
-        '<span class="n">マ</span><span class="n sep">B</span><span class="n">H</span><span class="n">S</span>' +
+        '<span class="sc">得点</span>' + (cmp ? (SHB ? '<span class="n sep">S</span><span class="n">H</span><span class="n">B</span></div>' : '<span class="n sep">B</span><span class="n">H</span><span class="n">S</span></div>') : '<span class="n sep">逃</span><span class="n">捲</span><span class="n">差</span>' +
+        '<span class="n">マ</span>' + (SHB ? '<span class="n sep">S</span><span class="n">H</span><span class="n">B</span>' : '<span class="n sep">B</span><span class="n">H</span><span class="n">S</span>') +
         '<span class="n sep">勝率</span><span class="n">2連</span><span class="n">3連</span>' +
         '<span class="role sep">役割</span></div>') + body;
       boxes.forEach(function (b) {
