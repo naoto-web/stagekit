@@ -212,7 +212,7 @@
       if (lbl && lbl.classList.contains("lbl")) lbl.remove();
       var card = document.createElement("details");
       card.className = "card"; card.id = "note-card"; card.open = true;
-      card.innerHTML = '<summary><h2>note勝負レース</h2> <span class="h-sub">押すと選択・もう一度押すと解除</span></summary>';
+      card.innerHTML = '<summary><h2>page勝負レース</h2> <span class="h-sub">押すと選択・もう一度押すと解除</span></summary>';
       card.appendChild(np);
       // §72（9/28 Naoto）置き場所＝本日設定の下（旧＝予想入力のすぐ下）
       var setup = document.getElementById("setup-card");
@@ -299,12 +299,12 @@
        場・Rの黒バッジと、note のバッジ（🔥note）を別々に並べる。.pf-fire／.pf-note-tag のクラスは残す＝出し入れの処理はそのまま */
     if (withLabel) {
       return '<span class="pf-race' + kubunColorCls(parts[0]) + '">' + esc(parts[0]) + kubunMarkHtml(parts[0]) + " " + esc(parts[1]) + "R</span>" +
-        '<span class="pf-note-tag pf-nbadge' + (isNote ? "" : " off") + '" title="note予想（勝負レース）">' +
-        '<span class="kb pf-fire' + (isNote ? "" : " off") + '">🔥</span>note</span>';
+        '<span class="pf-note-tag pf-nbadge' + (isNote ? "" : " off") + '" title="page予想（勝負レース）">' +
+        '<span class="kb pf-fire' + (isNote ? "" : " off") + '">🔥</span>page</span>';
     }
     return '<span class="pf-race' + kubunColorCls(parts[0]) + '">' + esc(parts[0]) + kubunMarkHtml(parts[0]) + " " + esc(parts[1]) + "R" +
-      '<span class="kb pf-fire' + (isNote ? "" : " off") + '" title="note予想（勝負レース）">🔥</span>' +
-      (withLabel ? '<span class="pf-note-tag' + (isNote ? "" : " off") + '">note予想</span>' : "") + "</span>"; // 9/25「note勝負レース」→「note予想」
+      '<span class="kb pf-fire' + (isNote ? "" : " off") + '" title="page予想（勝負レース）">🔥</span>' +
+      (withLabel ? '<span class="pf-note-tag' + (isNote ? "" : " off") + '">page予想</span>' : "") + "</span>"; // 9/25「note勝負レース」→「note予想」
   }
   /** §79（9/28 Naoto「改行する場合は隣と俺たち目の位置を合わせて」）予想カードの見出し（h3）の高さを横に並ぶカード同士でそろえる。
       片方だけ見出しが2行に折り返すと、その人の俺たち目・買目欄だけ下にずれていた。上端が同じカード同士だけそろえる（縦積みの狭い画面では何もしない） */

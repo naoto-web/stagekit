@@ -590,7 +590,7 @@
     var lab3 = maxItems >= 3;
     if (lab3) el.classList.add("nh-l3");
     el.innerHTML = '<span class="nh-label">' +
-      (lab3 ? "本日の<br>note<br>勝負レース" : "本日のnote<br>勝負レース") + "</span>" +
+      (lab3 ? "本日の<br>page<br>勝負レース" : "本日のpage<br>勝負レース") + "</span>" +
       '<span class="nh-groups">' +
       groups.map(function (g) {
         var col = g.racer ? window.Derive.colorOf(g.racer.color) : "";
@@ -3813,7 +3813,7 @@
       (k ? gradeBadge(String(k).split("|")[0]) + girlsBadge(String(k).split("|")[0], String(k).split("|")[1]) : "") + "</div>";
     return '<div class="race-col-head">' + esc(keyLabel(k)) +
       (k ? gradeBadge(String(k).split("|")[0]) + girlsBadge(String(k).split("|")[0], String(k).split("|")[1]) : "") +
-      (note ? (split ? '<br>' : " ") + '<span class="note-tag"><span class="nt-fire">🔥</span>note予想</span>' : "") + // 🔥だけゆらゆら（9/27 Naoto・①も）
+      (note ? (split ? '<br>' : " ") + '<span class="note-tag"><span class="nt-fire">🔥</span>page予想</span>' : "") + // 🔥だけゆらゆら（9/27 Naoto・①も）
       "</div>";
   }
 
@@ -4622,7 +4622,7 @@
           // 「note」の字は .bhn-t＝並びの窓が入り切らない日は🔥だけにする（9/26 Naoto・fitRaceLine が body.rbn-compact を付ける）
           // ③も同じ（9/26 Naoto「熊本1Rのバッジいらない」＝場名Rは左の出走表の見出しに出ている）。③は並びの窓が無いので🔥noteは両席とも名前の右
           // 🔥は .bh-fire でゆらゆら（タイマーと同じ）・札は34px（9/26 Naoto「もう少し大きく」）。入らないときは note の字を落として🔥だけ大きく（fitBandHead の fire-only／rbn-compact）
-          var bhNote = (RB2 && (bp === "band-" || bp === "kband-") && rpk && rpk.entry.isNote) ? '<span class="bh-race"><span class="bh-fire">🔥</span><span class="bhn-t">note</span></span>' : "";
+          var bhNote = (RB2 && (bp === "band-" || bp === "kband-") && rpk && rpk.entry.isNote) ? '<span class="bh-race"><span class="bh-fire">🔥</span><span class="bhn-t">page</span></span>' : "";
           var bhLeft = slot === "b" && bp === "band-";
           bandName.innerHTML = !name ? ""
             : (bhLeft && bhNote ? bhNote + " " : "") + esc(name) + " 予想" + (!bhLeft && bhNote ? " " + bhNote : "");
@@ -6182,7 +6182,7 @@
   function tickItemHtml(h) {
     // 式別ラベルは3連単運用のため省略（俺たち目・例外買いのワイド等だけ残す・8/6 FB）
     var typeLabel = h.type && h.type !== "3連単" ? " " + esc(h.type) : "";
-    var noteLabel = h.note ? " note" : ""; // note予想レースの的中は場Rの後ろにnote表記（8/6 FB53）
+    var noteLabel = h.note ? " page" : ""; // note予想レースの的中は場Rの後ろにnote表記（8/6 FB53）
     var gb = hitBadges(h);
     // 札は金文字（.tn-t＝背景を文字で切り抜く）の外に置く＝札の地まで切り抜かれない
     function gold(a, b) { return gb ? '<span class="tn-t">' + a + "</span>" + gb + '<span class="tn-t">' + b + "</span>" : '<span class="tn-t">' + a + b + "</span>"; }
@@ -9704,10 +9704,10 @@
     var hitWord = streak >= 2 ? streak + "連続的中！" : "的中！";
     // §83（9/28 Naoto）連続中の万車も「🌈 万車 3連続的中！」→「3連続的中！ 🌈 万車」（万車が3連続と読まれない）。連続でない万車は「🌈 万車的中！」のまま
     badge.textContent = hit.manche
-      ? (streak >= 2 ? hitWord + " 🌈 万車" : "🌈 万車" + hitWord) + (hit.note ? " note" : "") + multLabel
+      ? (streak >= 2 ? hitWord + " 🌈 万車" : "🌈 万車" + hitWord) + (hit.note ? " page" : "") + multLabel
       /* §82（9/28 Naoto）連続中のnote的中は「🔥 note 3連続的中！」だと「noteが3連続」と読める＝「🔥 3連続的中！ note」（万車と同じ後ろ付け）。
          連続でない note 的中は従来どおり「🔥 note的中！」 */
-      : (hit.note ? (streak >= 2 ? "🔥 " + hitWord + " note" : "🔥 note" + hitWord) : hit.deadHeat ? "🎯 同着ダブル" + (streak >= 2 ? " " : "") + hitWord : "🎯 " + hitWord) + typeLabel + multLabel;
+      : (hit.note ? (streak >= 2 ? "🔥 " + hitWord + " page" : "🔥 page" + hitWord) : hit.deadHeat ? "🎯 同着ダブル" + (streak >= 2 ? " " : "") + hitWord : "🎯 " + hitWord) + typeLabel + multLabel;
     cam.appendChild(badge);
     fitHitBadge(badge, cam); // ワイプ幅いっぱいの最大サイズ（はみ出す時だけ段階縮小・8/7 FB59）
     setTimeout(function () {
