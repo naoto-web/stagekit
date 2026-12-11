@@ -3951,3 +3951,42 @@
     if (/^(PageUp|PageDown|Home|End|ArrowUp|ArrowDown| )$/.test(e.key) && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) stop();
   });
 })();
+/* #57（12/11 ムネオ要望・Naoto決定）数字の欄がホイールや↑↓キーで勝手に増減するのを止める＋俺たち目は半角にそろえる。
+   ・ホイール＝数字専用の欄を選んだままポインタが欄の上にあると、ブラウザの標準の動きで1刻みずつ増減する
+     （投資は1,000円ずつ）。コンソールをスクロールしようとして金額が変わっていた → 回した瞬間に欄から離す
+     ＝金額は変わらず、画面はそのままスクロールする。数字専用の欄すべてが対象
+   ・↑↓キー＝投資（.pf-invest）・払戻（.pr-amount）・回収枚数（.sp-refund）では増減させない
+   ・俺たち目（.pf-ore）＝全角の数字・ハイフン・空白を半角に置き換える（読み取りはもともと全角でも同じ＝見た目だけ）。
+     日本語入力の確定前は触らない（確定した瞬間に置き換え、保存の経路＝input をもう一度流す）
+   &numguard=0 で旧 */
+(function () {
+  if (new URLSearchParams(location.search).get("numguard") === "0") return;
+  function isNum(el) { return !!el && el.tagName === "INPUT" && el.type === "number"; }
+  document.addEventListener("wheel", function (e) {
+    var el = document.activeElement;
+    if (isNum(el) && (e.target === el || (el.parentElement && el.parentElement.contains(e.target)))) el.blur();
+  }, { capture: true, passive: true });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    var el = e.target;
+    if (isNum(el) && /(^|\s)(pf-invest|pr-amount|sp-refund)(\s|$)/.test(el.className)) e.preventDefault();
+  }, true);
+  function toHalf(s) {
+    return String(s).replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); })
+      .replace(/[ー−‐―－]/g, "-").replace(/　/g, " ");
+  }
+  function fixOre(el) {
+    if (!el || !el.classList || !el.classList.contains("pf-ore")) return false;
+    var nv = toHalf(el.value);
+    if (nv === el.value) return false;
+    var a = el.selectionStart, b = el.selectionEnd;
+    el.value = nv;
+    try { el.setSelectionRange(a, b); } catch (err) {}
+    return true;
+  }
+  document.addEventListener("input", function (e) { if (!e.isComposing) fixOre(e.target); }, true);
+  document.addEventListener("compositionend", function (e) {
+    var el = e.target;
+    if (fixOre(el)) el.dispatchEvent(new Event("input", { bubbles: true }));
+  }, true);
+})();
