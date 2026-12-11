@@ -6216,6 +6216,131 @@
     Object.keys(refAnim).forEach(function (k) { if (refAnim[k].running || refAnim[k].waiting) t = Math.max(t, Date.now() + 500); });
     return t;
   }
+
+  /* ══ #29 note全的中（12/8 Naoto）══ ※画面に出す文字は「page」（#58 12/11＝販売先が note→page に移った・中身の印 isNote はそのまま）
+     条件＝1人×1場で、その人がその場で出した note（isNote）が2本以上あり、全部に結果が入って全部が的中（買目の的中・俺たち目だけは数えない・隠した的中は数えない）。
+       8/14〜11/30 の記録では note は1人1場2本がほとんど＝2本とも的中が約3日に1回。
+     ①ワイプ＝その条件がそろった的中（2本目）の演出が終わってから（的中バッジが消える＝__fxUntil と、fxQuietAt＝2人分のバッジ・回収のピコーン/カウントアップ・プラ転・節目・最高額 の遅い方）
+       NALL_GAP 後に、当てた人の席のワイプの上（バッジがあった位置）へ金の札を NALL_MS。待つ間に別の的中が来たら待ち直し（fxQuietAt が延びる）・
+       出ている最中に新しい的中が来たら引っ込める（fireHitFx）・回収の入力待ちで延び続けるときは NALL_CAP で打ち切って出す。
+       当てた人が席にいなければワイプには出さない（③の一覧には出る）。1日1場1人につき1回（sessionStorage＝読み直しても二度出さない）
+     ③最後の画面＝お礼カードが出ている間（byeTimerOn）の①トークで、2人の予想枠の上に「本日の note 全的中」＝その日の全員分（昼の組も）。無い日は出さない
+     &nall=0 で出さない・&nallsec=秒 */
+  var NALL = params.get("nall") !== "0";
+  var NALL_MS = (+params.get("nallsec") || 10) * 1000, NALL_GAP = 600, NALL_CAP = 180000;
+  var NALL_SS = "okl-nall-" + todayStr();
+  var nallFired = (function () { try { return JSON.parse(sessionStorage.getItem(NALL_SS) || "{}") || {}; } catch (e) { return {}; } })();
+  var nallQ = [], nallTimer = null;
+  /** pid の venue での note 全的中＝{pid, v, races:[{no, mult}], at} ／ 条件を満たさなければ null */
+  function nallInfo(pid, v) {
+    if (!state || !state.preds) return null;
+    var hidden = {};
+    (state.hitsHidden || []).forEach(function (h) { hidden[h] = true; });
+    var races = [], at = 0, ok = true;
+    Object.keys(state.preds).forEach(function (key) {
+      if (!ok || key.split("|")[0] !== v) return;
+      var e = ((state.preds[key] || {}).byRacer || {})[pid];
+      if (!e || !e.isNote || !e.text) return;
+      var s = state.results[key] ? window.Derive.settleRace(state, key) : null;
+      var r = s && s.byRacer[pid];
+      var hits = r ? r.hits.filter(function (h) { return !hidden[key + "|" + pid + "|" + h.type + "|" + h.comboLabel]; }) : [];
+      if (!hits.length) { ok = false; return; } // 結果待ち・外れ
+      races.push({ no: +key.split("|")[1], mult: hits.reduce(function (m, h) { return Math.max(m, h.mult || 0); }, 0) });
+      var t = Date.parse((state.results[key] || {}).settledAt || "") || 0;
+      if (t > at) at = t;
+    });
+    if (!ok || races.length < 2) return null;
+    races.sort(function (a, b) { return a.no - b.no; });
+    return { pid: pid, v: v, races: races, at: at };
+  }
+  /** その日の全的中を全員分（終わった順） */
+  function nallAll() {
+    var seen = {}, out = [];
+    Object.keys((state && state.preds) || {}).forEach(function (key) {
+      var v = key.split("|")[0], br = (state.preds[key] || {}).byRacer || {};
+      Object.keys(br).forEach(function (pid) {
+        if (!br[pid] || !br[pid].isNote || seen[pid + "|" + v]) return;
+        seen[pid + "|" + v] = 1;
+        var i = nallInfo(pid, v);
+        if (i) out.push(i);
+      });
+    });
+    return out.sort(function (a, b) { return a.at - b.at; });
+  }
+  function nallCheck(fresh) {
+    fresh.forEach(function (h) {
+      if (!h.note) return;
+      var p = String(h.id).split("|"); // 場|R|配信者|式別|組合せ
+      if (p.length < 5) return;
+      var k = p[2] + "|" + p[0];
+      if (nallFired[k]) return;
+      var info = nallInfo(p[2], p[0]);
+      if (!info) return;
+      nallFired[k] = true;
+      try { sessionStorage.setItem(NALL_SS, JSON.stringify(nallFired)); } catch (e) {}
+      nallQ.push({ info: info, until: Date.now() + NALL_CAP });
+    });
+    if (nallQ.length && !nallTimer) nallTimer = setTimeout(nallRelease, 300);
+  }
+  function nallRelease() {
+    nallTimer = null;
+    if (!nallQ.length) return;
+    var q = nallQ[0];
+    var at = Math.min(Math.max(fxQuietAt(), window.__fxUntil || 0) + NALL_GAP, q.until); // 的中バッジが消えてから（__fxUntil＝前奏＋バッジの終わり）
+    var pend = Date.now() < q.until && derived && derived.totals && derived.totals[q.info.pid] && derived.totals[q.info.pid].pending; // 回収が「集計中」＝入力を待つ（最長 NALL_CAP）
+    if (pend) q.after = Date.now() + 2500; // 入力された直後はカウントアップが始まるまで少し待つ（始まれば fxQuietAt が延びる）
+    if (Date.now() < at || pend || Date.now() < (q.after || 0) || document.querySelector(".nall-card")) { nallTimer = setTimeout(nallRelease, 300); return; }
+    nallQ.shift();
+    nallShow(q.info);
+    if (nallQ.length) nallTimer = setTimeout(nallRelease, NALL_MS + 800);
+  }
+  function nallMults(info) {
+    return info.races.map(function (r) { return '<span class="nall-r">' + r.no + 'R <b>' + multTxt(r.mult) + '倍</b></span>'; }).join('<i class="nall-plus">＋</i>');
+  }
+  function nallShow(info) {
+    var slot = slotOfRacer(info.pid);
+    if (!slot) return; // 席にいない＝ワイプには出さない（最後の画面の一覧には出る）
+    fxWipes(slot).forEach(function (cam) {
+      var el = document.createElement("div");
+      el.className = "nall-card";
+      el.innerHTML = '<div class="nall-main">' + esc(info.v) + ' page 全的中！</div><div class="nall-sub">' + nallMults(info) + "</div>";
+      cam.appendChild(el);
+      var fs = 48, guard = 0, avail = cam.clientWidth - 40; // ワイプ幅に収める
+      while (avail > 0 && el.scrollWidth > avail && fs > 24 && guard < 14) { fs -= 2; el.style.fontSize = fs + "px"; guard++; }
+      setTimeout(function () { el.classList.add("out"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 600); }, NALL_MS);
+    });
+  }
+  function nallHide() {
+    Array.prototype.forEach.call(document.querySelectorAll(".nall-card"), function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
+  }
+  if (DEBUG) window.__nall = { info: nallInfo, all: nallAll, show: nallShow };
+  /* ③最後の画面 */
+  var nallEndSig = "";
+  function nallEndTick() {
+    var scene = $("scene-talk");
+    var on = NALL && scene && SCENE === "talk" && state && timetable && byeTimerOn();
+    var list = on ? nallAll() : [];
+    var old = $("nall-end");
+    if (!list.length) { if (old) old.parentNode.removeChild(old); nallEndSig = ""; return; }
+    var panels = Array.prototype.filter.call(scene.querySelectorAll(".panel.slot-a, .panel.slot-b"), function (p) { return p.offsetWidth > 0; });
+    if (!panels.length) return;
+    var sr = scene.getBoundingClientRect(), k = sr.width / (scene.offsetWidth || sr.width) || 1;
+    var L = Infinity, T = Infinity, R = -Infinity, B = -Infinity;
+    panels.forEach(function (p) { var r = p.getBoundingClientRect(); L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B = Math.max(B, r.bottom); });
+    var head = panels[0].firstElementChild ? panels[0].firstElementChild.getBoundingClientRect().height : 64; // 「◯◯ 予想 投資 回収」の見出しは残す
+    var box = { l: (L - sr.left) / k, t: (T - sr.top) / k + head / k, w: (R - L) / k, h: (B - T - head) / k };
+    var rc = function (name) { var r = (state.roster || []).filter(function (x) { return x.name === name; })[0]; return window.Derive.colorOf(r && r.color) || "#999"; };
+    var html = '<div class="nall-end-title">🎉 本日の page 全的中 🎉</div>' + list.map(function (i) {
+      return '<div class="nall-end-row"><span class="nall-end-who"><i style="background:' + rc(i.pid) + '"></i>' + esc(i.pid) + '</span><span class="nall-end-v">' + esc(i.v) + '</span><span class="nall-end-m">' + nallMults(i) + "</span></div>";
+    }).join("");
+    var sig = html + JSON.stringify(box);
+    if (sig === nallEndSig && old) return;
+    nallEndSig = sig;
+    if (!old) { old = document.createElement("div"); old.id = "nall-end"; scene.appendChild(old); }
+    old.style.left = box.l + "px"; old.style.top = box.t + "px"; old.style.width = box.w + "px"; old.style.height = box.h + "px";
+    old.innerHTML = '<div class="nall-end-card' + (list.length >= 4 ? " many" : "") + '">' + html + "</div>";
+  }
+  setInterval(nallEndTick, 1000);
   /* 9/26 Naoto「的中速報に足すのは回収額の更新が終わって10秒後でいい」＝演出が一段落（fxQuietAt＝カウントアップの後の
      プラ転・節目・最高額まで含む）してから10秒待つ。&tickwait=ms で調整 */
   var TICK_WAIT_MS = params.get("tickwait") !== null ? +params.get("tickwait") : 10000;
@@ -6495,6 +6620,7 @@
   });
   function fireFreshFx(groupOrder, groups, fresh) {
     var glowAdded = true;
+    if (NALL) setTimeout(function () { nallCheck(fresh); }, 300); // #29
     var seats = seatMap();
     // ダブル成立なら2人とも共演演出に差し替える（個人演出・結果発表は出さない・8/28）
     var pairFx = pairFxFor(seats, fresh);
@@ -9294,7 +9420,7 @@
 
   var fxGen = 0;
   var FX_ROOTS = ".hit-rain, .fx-yak, .fx-slot, .fx-schar, .fx-sumo, .fx-pray, .fx-tea, .fx-moro," +
-    " .fx-ori, .fx-adj, .fx-samba, .fx-dance, .fx-ent, .fx-peye, .fx-galgod, .fx-thx, .fx-ht, .hit-fx-badge, .fx-proto-host, .fx-nmn";
+    " .fx-ori, .fx-adj, .fx-samba, .fx-dance, .fx-ent, .fx-peye, .fx-galgod, .fx-thx, .fx-ht, .hit-fx-badge, .fx-proto-host, .fx-nmn, .nall-card";
   function clearHitFx() {
     fxGen++;
     badgeLive = {}; // §157 消したバッジは追いかけない
@@ -9385,6 +9511,7 @@
   }
 
   function fireHitFx(slot, hit, rc, pairFx) {
+    if (NALL) nallHide(); // #29 新しい的中が先
     hitSceneSwitch(hit);   // 的中演出はトークの大きいワイプで見せる（8/29 FB149）
     var key = memberKey(rc);
     // ⚠️pairFxは色キーが無い人には立たない（pairFxForが両者の色キーを要求する）＝keyなしでも安全
