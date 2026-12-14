@@ -1583,6 +1583,9 @@
     var html = '<li class="tm-wrap' + (TMLIGHT ? " tm-light" : "") + '"><div class="tm-msg">明日はこのメンバーでお届けします！</div>' +
       block("昼の部", "tm-day", sh.day, dayV, "day") + block("夜の部", "tm-night", sh.night, nightV, "night") +
       (TMBYE ? '<div class="tm-bye">また明日も絶対見てくれよな<span class="tm-bye-hand">✋</span></div>' : "") + "</li>";
+    // #60（12/14）前のレースの勝ち上がり条件の行（#59 の期間のラベルもここ）を残さない＝明日の出走表には要らない
+    var kcBox = list.previousElementSibling;
+    if (kcBox && kcBox.classList.contains("sl-kachi")) kcBox.parentNode.removeChild(kcBox);
     // 5秒ごとの見直しでも呼ばれる＝中身が同じなら描き直さない（出走表の描画で消された後は描き直す）
     if (html === tmrwSig && list.querySelector(".tm-wrap")) { document.body.classList.add("tmrw-on"); return; }
     tmrwSig = html;
