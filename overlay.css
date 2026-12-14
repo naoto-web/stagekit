@@ -4746,3 +4746,46 @@ html.tkj1stamp .talk-band.tk-join > .panel.slot-a .rc-closed::after { display: n
 .nall-end-m { text-align: right; white-space: nowrap; }
 .nall-end-m b { font-size: 1.1em; }
 .nall-end-card.many .nall-end-row { font-size: 30px; padding: 6px 16px; margin-top: 6px; }
+
+/* #59（12/14 Naoto）出走表の右の3列ぶんを時間差で切り替える（html.slrot）。右の区画の幅は今の S H B と同じ */
+.slist.sl3 .sl2-rot { grid-column: span 3; align-self: stretch; position: relative; overflow: hidden; }
+.sl2-rot .rf { position: absolute; inset: 0; display: grid; align-items: center; opacity: 0; transition: opacity .5s; }
+.sl2-rot .rf.g3 { grid-template-columns: repeat(3, 1fr); column-gap: 3px; }
+.sl2-rot .rf.g4 { grid-template-columns: repeat(4, 1fr); column-gap: 1px; }
+.sl2-rot .rf > span { text-align: center; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sl2-row .sl2-rot .rf > span { color: var(--sl2-ink); font-size: min(calc(var(--sl2-rh) * .46), 23px); letter-spacing: -.03em; }
+.sl2-row .sl2-rot .rf.g4 > span { font-size: min(calc(var(--sl2-rh) * .38), 19px); letter-spacing: -.07em; }
+/* 4列の面（逃 捲 差 マ）は2桁が並ぶとつながって読める＝2列目と4列目に薄い地 */
+.sl2-rot .rf.g4 { column-gap: 0; }
+.sl2-row .sl2-rot .rf.g4 > span { align-self: stretch; display: flex; align-items: center; justify-content: center; }
+.sl2-rot .rf.g4 > span:nth-child(even) { background: rgba(20, 32, 74, .07); }
+.sl2-row .sl2-rot .rf > span.rr { font-size: min(calc(var(--sl2-rh) * .42), 21px); letter-spacing: -.06em; }
+.sl2-row .sl2-rot .rf > span.z { color: #8d949e; }
+.sl2-row .sl2-rot .rf > span.top1 { color: #d63b3b; }
+.sl2-row .sl2-rot .rf > span.top2 { color: #2f66d0; }
+.sl2-th .sl2-rot .rf > span { font-size: 15px; letter-spacing: -.08em; }
+html.slrot .sl-kachi { position: relative; padding-right: 112px; }
+html.slrot .sl-kachi.kc-none { height: 30px; display: flex; align-items: center; justify-content: center; }
+.sl-kachi .kc-msg { font-size: 15px; font-weight: 800; color: #6b7280; white-space: nowrap; }
+.sl-kachi .slrot-lab { position: absolute; right: 7px; top: 50%; height: 20px; margin-top: -10px; width: 104px; }
+.sl-kachi .slrot-lab .rl { position: absolute; right: 0; top: 0; font-size: 16px; font-weight: 900; line-height: 20px; white-space: nowrap; opacity: 0; transition: opacity .5s; letter-spacing: -.02em; }
+.sl-kachi .slrot-lab .rl-st { color: #14204a; }
+.sl-kachi .slrot-lab .rl-y1 { color: #1f4fa8; }
+html.slrot[data-slface="0"] .sl2-rot .rf0, html.slrot[data-slface="1"] .sl2-rot .rf1, html.slrot[data-slface="2"] .sl2-rot .rf2, html.slrot[data-slface="3"] .sl2-rot .rf3, html.slrot[data-slface="4"] .sl2-rot .rf4, html.slrot[data-slface="5"] .sl2-rot .rf5, html.slrot[data-slface="0"] .slrot-lab .rl0, html.slrot[data-slface="1"] .slrot-lab .rl1, html.slrot[data-slface="2"] .slrot-lab .rl2, html.slrot[data-slface="3"] .slrot-lab .rl3, html.slrot[data-slface="4"] .slrot-lab .rl4, html.slrot[data-slface="5"] .slrot-lab .rl5 { opacity: 1; }
+.sl2-th .sl2-rot .rbar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #14204a; transform-origin: left; transform: scaleX(0);
+  animation: slRotBar0 var(--slrot-sec, 12s) linear forwards; }
+html.slrot[data-slsrc="y1"] .sl2-th .sl2-rot .rbar { background: #1f4fa8; }
+html.slrot[data-slface="1"] .sl2-th .sl2-rot .rbar { animation-name: slRotBar1; }
+html.slrot[data-slface="2"] .sl2-th .sl2-rot .rbar { animation-name: slRotBar2; }
+html.slrot[data-slface="3"] .sl2-th .sl2-rot .rbar { animation-name: slRotBar3; }
+html.slrot[data-slface="4"] .sl2-th .sl2-rot .rbar { animation-name: slRotBar4; }
+html.slrot[data-slface="5"] .sl2-th .sl2-rot .rbar { animation-name: slRotBar5; }
+@keyframes slRotBar0 { to { transform: scaleX(1); } } @keyframes slRotBar1 { to { transform: scaleX(1); } } @keyframes slRotBar2 { to { transform: scaleX(1); } } @keyframes slRotBar3 { to { transform: scaleX(1); } } @keyframes slRotBar4 { to { transform: scaleX(1); } } @keyframes slRotBar5 { to { transform: scaleX(1); } }
+html.kysc .slist.sl3 .sl2-th, html.kysc .slist.sl3 .sl2-row { grid-template-columns: min(calc(var(--sl2-rh) * .56), 32px) minmax(0, 1fr) 60px 22px 27px 27px 27px; }
+html.kysc .sl2-th > span:nth-child(1), html.kysc .sl2-row > .car { order: 1; }
+html.kysc .sl2-th > span:nth-child(2), html.kysc .sl2-row > .sl2-nm { order: 2; }
+html.kysc .sl2-th > .sl2-sc, html.kysc .sl2-row > .sl2-sc { order: 3; border-right: none; }
+html.kysc .sl2-th > .sl2-ky, html.kysc .sl2-row > .sl2-ky { order: 4; border-right: 1.5px solid var(--panel-line); align-self: stretch; display: flex; align-items: center; justify-content: center; }
+html.kysc .sl2-th > .sl2-ky { align-items: flex-end; }
+html.kysc .sl2-th > .sl2-rot, html.kysc .sl2-row > .sl2-rot { order: 5; }
+html.nmgap .sl2-row .sl2-nm { padding-right: 8px; }

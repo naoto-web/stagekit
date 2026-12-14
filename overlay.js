@@ -5081,6 +5081,24 @@
       return { who: m[1].replace(/(\d)着〜(\d)着/g, "$1〜$2着"), to: m[2] };
     });
   }
+  function slRotLab(el, vName) { // #59 勝ち上がり条件の行の右端に期間のラベル（面ごとに1つ・CSS で今の面だけ出す）
+    var box = el.previousElementSibling;
+    if (!SLROT || !box || !box.classList.contains("sl-kachi")) return;
+    if (!box.querySelector(".slrot-lab")) {
+      var s = document.createElement("span"); s.className = "slrot-lab";
+      s.innerHTML = SLROT_FACES.map(function (f, k) { return '<b class="rl rl' + k + ' rl-' + f.src + '">' + f.lab + "</b>"; }).join("");
+      box.appendChild(s);
+    }
+    // 条件の無い行＝時刻表の何日目が「最終日」のときだけ理由を書く（取り込みの失敗などで空のときに、違う理由を書かない）
+    if (box.classList.contains("kc-none")) {
+      var nj = "";
+      ((timetable && timetable.venues) || []).forEach(function (tv) { if (tv.name === vName) nj = String(tv.nichiji || ""); });
+      var msg = nj === "最終日" ? "最終日のため勝ち上がり条件なし" : "";
+      var m = box.querySelector(".kc-msg");
+      if (!m) { m = document.createElement("span"); m.className = "kc-msg"; box.insertBefore(m, box.firstChild); }
+      if (m.textContent !== msg) m.textContent = msg;
+    }
+  }
   function slKachi(el, race) {
     var box = el.previousElementSibling;
     if (!box || !box.classList.contains("sl-kachi")) box = null;
@@ -5088,7 +5106,13 @@
     var raw = race ? race.kachi : "";
     var arr = Object.prototype.toString.call(raw) === "[object Array]" ? raw.map(function (p) { return { who: String(p.w || ""), to: String(p.t || "") }; }) : null;
     var t = !SLKC || !race ? "" : arr ? (arr.length ? arr.map(function (p) { return p.who + "は" + p.to; }).join("、") + "へ" : "") : String(raw || "").replace(/～/g, "〜").trim();
-    if (!t) { if (box) box.parentNode.removeChild(box); return; }
+    if (!t) {
+      if (SLROT && race) { // #59 期間のラベルを置く行
+        if (!box) { box = document.createElement("div"); el.parentNode.insertBefore(box, el); }
+        if (box._key !== "none") { box.className = "sl-kachi kc-none"; box.innerHTML = ""; box._key = "none"; box._html = null; }
+      } else if (box) box.parentNode.removeChild(box);
+      return;
+    }
     if (!box) { box = document.createElement("div"); box.className = "sl-kachi"; el.parentNode.insertBefore(box, el); }
     var html;
     if (SLKC === "chip") {
@@ -5144,7 +5168,7 @@
         subEl.textContent = "";
       }
     }
-    if (ids === SL_TALK || ids === SL_TK) slKachi(el, race && race.racers && race.racers.length ? race : null); // 12/5 第2段＝行の高さの計算（fitSl2）より前に置く
+    if (ids === SL_TALK || ids === SL_TK) { slKachi(el, race && race.racers && race.racers.length ? race : null); slRotLab(el, vName); } // 12/5 第2段＝行の高さの計算（fitSl2）より前に置く
     if (!race || !race.racers || !race.racers.length) {
       el.innerHTML = '<li class="slist-empty">出走表データ取得待ち</li>';
       // 前のレースのライン行を残さない（別レースの並びが出たままになるのを防ぐ）
@@ -5225,6 +5249,48 @@
   })(params.get("slhd") || "8"); // 9/27 本番化＝既定は8（高さ45px固定・「出走表」なし・クラス右詰め・場名R中央・白地×紺字）。&slhd=0 で旧の金帯
   var SL3 = params.get("sl3") !== "0"; // 9/27 本番化（Naoto OK）＝既定ON。&sl3=0 で勝率つき・(補)札の版
   if (SL3) SL2_COLS = SL2_COLS.slice(0, 3);
+  /* #59（12/14 Naoto）出走表の右の3列ぶんを時間差で切り替える。&slrot=0 で旧（S H B だけ） */
+  var SLROT = SL3 && params.get("slrot") !== "0";
+  var SLROT_SEC = Math.max(2, +params.get("slrotsec") || 12);
+  var SLROT_FIX = params.get("slface");
+  var SLROT_KINDS = [SL2_COLS.slice(0, 3), [{ i: 0, h: "逃" }, { i: 1, h: "捲" }, { i: 2, h: "差" }, { i: 3, h: "マ" }], [{ i: 7, h: "勝率", r: 1 }, { i: 8, h: "2連", r: 1 }, { i: 9, h: "3連", r: 1 }]];
+  var SLROT_FACES = [];
+  SLROT_KINDS.forEach(function (cols) {
+    if (params.get("sly1") !== "0") SLROT_FACES.push({ cols: cols, src: "y1", lab: "(直近1年)" });
+    SLROT_FACES.push({ cols: cols, src: "st", lab: "(直近4ヶ月)" });
+  });
+  var slRotT0 = Date.now();
+  if (SLROT && params.get("kysc") !== "0") document.documentElement.classList.add("kysc");
+  if (SLROT && params.get("nmgap") !== "0") document.documentElement.classList.add("nmgap");
+  if (SLROT) {
+    document.documentElement.classList.add("slrot");
+    document.documentElement.style.setProperty("--slrot-sec", SLROT_SEC + "s");
+    var slRotSet = function (f) { var d = document.documentElement.dataset; d.slface = f; d.slsrc = SLROT_FACES[f].src; };
+    var slRotNext = function (f) { var n = SLROT_FACES.length, g = f; do { g = (g + 1) % n; } while (!slY1 && SLROT_FACES[g].src === "y1" && g !== f); return g; };
+    if (SLROT_FIX != null && SLROT_FIX !== "") slRotSet(+SLROT_FIX % SLROT_FACES.length);
+    else { slRotSet(slRotNext(SLROT_FACES.length - 1)); setInterval(function () { var f = +document.documentElement.dataset.slface; slRotT0 = Date.now(); slRotSet(slRotNext(f)); document.querySelectorAll(".sl2-rot .rbar").forEach(function (b) { b.style.animationDelay = "0s"; }); }, SLROT_SEC * 1000); }
+  }
+  /* 直近1年＝riders/data/y1.json（1時間ごとに取り直す・取れなければ前のまま） */
+  var slY1 = null;
+  function slY1Load() {
+    if (!SLROT || params.get("sly1") === "0") return;
+    fetch("riders/data/y1.json?h=" + Math.floor(Date.now() / 3600000), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.riders) { var first = !slY1; slY1 = j.riders; if (first) renderStartList(); } }).catch(function () {});
+  }
+  slY1Load(); setInterval(slY1Load, 3600000);
+  function slY1Of(p) { if (!slY1 || !p) return []; var nm = String(p.name || "").replace(/[\s　()（）]/g, ""), pf = String(p.pref || "").replace(/[\s　]/g, ""); return slY1[nm + "|" + pf] || slY1[nm] || []; }
+  function slRotVals(c, face, p) { return face.src === "y1" ? slY1Of(p) : (((c || {}).st) || []); }
+  function slRotHtml(c, ranks, head, p) { // c＝その選手の cards・p＝出走表の選手（見出しのときは null）
+    return '<span class="sl2-rot">' + SLROT_FACES.map(function (face, k) {
+      var vals = head ? null : slRotVals(c, face, p);
+      return "" +
+        '<span class="rf rf' + k + ' g' + face.cols.length + '">' + face.cols.map(function (col, j) {
+        if (head) return '<span>' + col.h + '</span>';
+        var v = String(vals[col.i] == null ? "" : vals[col.i]).trim();
+        return '<span class="' + (col.r ? "rr" : "") + (!v || v === "0" ? " z" : "") + topCls(v, ranks[k][j]) + '">' + esc(v === "" ? "-" : v) + "</span>";
+      }).join("") + "</span>";
+    }).join("") + (head ? '<i class="rbar" style="animation-delay:-' + ((Date.now() - slRotT0) / 1000).toFixed(2) + 's"></i>' : "") + "</span>";
+  }
   function rankOf(vals) { // 大きい順・重複なし・0と空は数えない
     var vs = [];
     vals.forEach(function (v) { v = parseFloat(v); if (v > 0 && vs.indexOf(v) < 0) vs.push(v); });
@@ -5283,7 +5349,8 @@
     var scRank = rankOf(live.map(function (p) { return scores[String(p.no)]; }));
     var colRank = SL2_COLS.map(function (c) { return rankOf(live.map(function (p) { return stOf(p)[c.i]; })); });
     var head = '<li class="sl2-th"><span></span><span></span><span class="sl2-ky">脚</span><span class="sl2-sc">得点</span>' +
-      SL2_COLS.map(function (c) { return '<span class="sl2-n' + (c.i === 7 ? " sl2-wr" : "") + '">' + c.h + "</span>"; }).join("") + "</li>";
+      (SLROT ? slRotHtml(null, null, true) : SL2_COLS.map(function (c) { return '<span class="sl2-n' + (c.i === 7 ? " sl2-wr" : "") + '">' + c.h + "</span>"; }).join("")) + "</li>";
+    var rotRank = SLROT ? SLROT_FACES.map(function (face) { return face.cols.map(function (col) { return rankOf(live.map(function (p) { return slRotVals(cards[String(p.no)], face, p)[col.i]; })); }); }) : null;
     // 🧪ライン順（9/27 Naoto「空席ワイプと同じくラインごとの並び・区切りは横線」・&slline=1）。
     //   並べ方は空席ワイプと同じ stcOrder（競りも同じ位置に並べる・並びが未発表なら車番順）
     var ord = SL2_LINE && !girlsNoOrd(race) ? stcOrder(race.racers, seatLinesOf(key, race)) : race.racers.map(function (p) { return { p: p, gap: false }; });
@@ -5295,7 +5362,7 @@
       var sc = scores[String(p.no)] || "";
       var age = String(ages[String(p.no)] || "").replace(/[^0-9]/g, "");
       var sub = [p.pref, c.t ? c.t + "期" : "", age ? age + "歳" : ""].filter(Boolean).join(" ");
-      var nums = SL2_COLS.map(function (col, j) {
+      var nums = SLROT ? slRotHtml(c, rotRank, false, p) : SL2_COLS.map(function (col, j) {
         var v = String(st[col.i] == null ? "" : st[col.i]).trim();
         return '<span class="sl2-n' + (col.i === 7 ? " sl2-wr" : "") + (!v || v === "0" ? " z" : "") +
           topCls(v, colRank[j]) + '">' + esc(v === "" ? "-" : v) + "</span>";
