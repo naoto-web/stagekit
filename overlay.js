@@ -9743,6 +9743,8 @@
   /* #42（11/28 Naoto）連続の数で色が変わる＝2 オレンジ→3 赤→4 紫→5〜 虹（的中バッジ .skN・札は body.skc で t2〜t5 の地を変える）。
      note・万車のバッジは地を残して外側の輪だけ色。既定ON・&skcolor=0 で旧 */
   var SKCOLOR = params.get("skcolor") !== "0";
+  /* #59 6連続以上の段階（12/17 Naoto・配信中に5連→「6連はどうなる？」）＝札は黒×金＋👑・ワイプのふちが虹・的中バッジも黒×金＋虹の輪。&stk6=0 で旧（6以上も5と同じ） */
+  var STK6 = params.get("stk6") !== "0";
   if (SKCOLOR) document.body.classList.add("skc");
   function currentStreakOf(pid) {
     if (!state || !state.results) return 0;
@@ -9815,8 +9817,8 @@
           }
           if (chip.style.top !== top) chip.style.top = top;
         }
-        var tier = Math.min(n, 5);
-        ["t2", "t3", "t4", "t5"].forEach(function (c) { chip.classList.toggle(c, c === "t" + tier); });
+        var tier = Math.min(n, STK6 ? 6 : 5); // #59 6連続以上は t5＋t6
+        ["t2", "t3", "t4", "t5", "t6"].forEach(function (c) { chip.classList.toggle(c, c === "t" + tier || (tier === 6 && c === "t5")); });
         // 右上の②は場所が狭い＝「🎯N連中」（10/26 Naoto）
         var txt = "🎯" + n + (p === "np-race-" && document.body.classList.contains("stk-tr") ? "連中" : "連続中");
         if (chip.textContent !== txt) chip.textContent = txt;
@@ -9832,6 +9834,7 @@
         }
         chip.__n = n;
         setFrame(n >= 5);
+        if (frame) frame.classList.toggle("f6", STK6 && n >= 6); // #59
       });
     });
   }
@@ -9889,7 +9892,7 @@
     badge.setAttribute("data-hid", String(hit.id)); // §157 席替えで移すときの目印
     var streak = hitStreakOf(hit);
     badge.className = "hit-fx-badge" + (hit.manche ? " manche" : "") + (hit.note ? " note" : "") +
-      (streak >= 2 ? " streak" : "") + (streak >= 4 ? " streak-hi" : "") + (SKCOLOR && streak >= 2 ? " sk" + Math.min(streak, 5) : "") + (key ? " m-" + key : "");
+      (streak >= 2 ? " streak" : "") + (streak >= 4 ? " streak-hi" : "") + (SKCOLOR && streak >= 2 ? " sk" + Math.min(streak, 5) + (STK6 && streak >= 6 ? " sk6" : "") : "") + (key ? " m-" + key : "");
     // 式別が混ざった同時的中ではラベルを出さない（片方だけ出すと嘘になる・8/27 FB148）
     var typeLabel = (!hit.mixedType && hit.type && hit.type !== "3連単") ? " " + hit.type : "";
     // 同時に複数当たったら倍率を全部並べる（同着で両方の並びを持っていた時など・8/27 FB148）。
