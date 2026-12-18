@@ -13,7 +13,7 @@
 (function () {
   var params = new URLSearchParams(location.search);
   // tenkai＝③レース展開（8/12追加）。中央は透過穴で、展開ボードを別ソースとして下に敷く
-  var SCENES = ["talk", "race", "tenkai", "result", "brb", "ad"];
+  var SCENES = ["talk", "race", "tenkai", "result", "brb", "ad", "prep"]; // #63 配信準備画面＝prep
   var SCENE = SCENES.indexOf(params.get("scene")) >= 0 ? params.get("scene") : "talk";
   var DEBUG = params.get("debug") === "1";
   /* §183 OBSの中で表示倍率がずれたとき、ページ側で打ち消す（11/2 Naoto）。
@@ -230,7 +230,7 @@
   var THEMES = ["a", "b", "c", "w"];
   var theme = THEMES.indexOf(params.get("theme")) >= 0
     ? params.get("theme")
-    : (SCENE === "talk" || SCENE === "race" || SCENE === "tenkai" ? "w" : "a");
+    : (SCENE === "talk" || SCENE === "race" || SCENE === "tenkai" || SCENE === "prep" ? "w" : "a"); // #63 prep も白（①と同じタイマーの色）
   document.body.setAttribute("data-theme", theme);
 
   /* テスト用バックエンドに繋いでいるときは、画面に赤い「TEST」を出す（8/12）。
@@ -1336,12 +1336,13 @@
         return '<li class="vt-card' + (!c.race ? " vt-done-card" : "") + '" data-venue="' + esc(c.venue) + '">' + head + body + "</li>";
       }).join("");
       // ③レース展開も②と同じタイマー（8/12 Step3）＝右レールは②と同一構造
-      ["timer-talk", "timer-race", "timer-tk"].forEach(function (id) {
+      ["timer-talk", "timer-race", "timer-tk", "timer-prep"].forEach(function (id) { // #63 prep も
         var el = $(id);
         if (!el) return;
         el.innerHTML = html;
         // 場数に応じてカードをコンパクト化（3〜4場＝モーニング→昼の並走帯）
-        el.className = "timer-cards vt-n" + Math.max(2, Math.min(cards.length, 4));
+        el.className = id === "timer-prep" ? "timer-cards vt-n2 vt-p" + Math.max(2, Math.min(cards.length, 4)) // #63 prep は縦に積む
+          : "timer-cards vt-n" + Math.max(2, Math.min(cards.length, 4));
       });
       // 見出し・ハンコの実測フィット（フォントの読み込みが遅れることがある＝少し後にもう2回）
       if (TFX) { fitTimerHeads(); setTimeout(fitTimerHeads, 800); setTimeout(fitTimerHeads, 2500); }
@@ -1702,7 +1703,7 @@
       旧＝文字数の当て推量で一段縮めていた（4場＋🔥＋GⅢで14pxまで落ちて「字が小さい」9/26 Naoto）。
       ハンコは字を縮める前に🔔を落とす（「締切りました！」の大きさを守る） */
   function fitTimerHeads() {
-    ["timer-talk", "timer-race", "timer-tk"].forEach(function (id) {
+    ["timer-talk", "timer-race", "timer-tk", "timer-prep"].forEach(function (id) { // #63 prep も
       var box = $(id);
       if (!box || !box.clientWidth) return;
       box.querySelectorAll(".vt-head").forEach(function (h) {
