@@ -9791,6 +9791,328 @@ if (HJ64) document.documentElement.classList.add("hj64");
   /* #59 6連続以上の段階（12/17 Naoto・配信中に5連→「6連はどうなる？」）＝札は黒×金＋👑・ワイプのふちが虹・的中バッジも黒×金＋虹の輪。&stk6=0 で旧（6以上も5と同じ） */
   var STK6 = params.get("stk6") !== "0";
   if (SKCOLOR) document.body.classList.add("skc");
+  /* #66（12/20 Naoto）札の出る・消えるを大きく＝画面の真ん中に大きく→札の位置へ（出る）／札の位置→真ん中で消える（消える）。
+     本物の札（.cam の中）はワイプの overflow で切れるので、写しを stage 直下の層（.stk-big）に出して動かす。
+     stkLastN[pid]＝その人に最後に見せた数（読み込み直後は記録だけ＝演出しない）。2人同時は stkBigQ で順番。&stkbig=0 で旧 */
+  var STKBIG = params.get("stkbig") !== "0";
+  var STKBIG_S = +params.get("stkbigs") || 0, STKBIG_HOLD = params.has("stkbighold") ? +params.get("stkbighold") || 0 : 1000;
+  var stkLastN = {}, stkBigQ = Promise.resolve();
+  function stkCamShown(cam) { return !!(cam && cam.getClientRects().length && cam.closest(".scene") && getComputedStyle(cam.closest(".scene")).display !== "none"); }
+  function stkStageBox(el) { // 要素の位置を stage の座標（1920×1080）で
+    var st = $("stage").getBoundingClientRect(), k = st.width / 1920 || 1, r = el.getBoundingClientRect();
+    return { x: (r.left - st.left) / k, y: (r.top - st.top) / k, w: r.width / k, h: r.height / k };
+  }
+  function stkGhost(chip, txt) { // 札の写し（段階の色・動きはそのまま）を包みに入れて stage へ
+    var wrap = document.createElement("div"); wrap.className = "stk-big";
+    var g = document.createElement("div");
+    g.className = chip.className.replace(/\b(up|outA|outB|outC)\b/g, "").trim() + " stk-big-chip";
+    g.textContent = txt || chip.textContent;
+    wrap.appendChild(g);
+    var burst = document.createElement("div"); burst.className = "stk-big-burst"; wrap.appendChild(burst);
+    $("stage").appendChild(wrap);
+    return { wrap: wrap, chip: g, burst: burst };
+  }
+  function stkBigScale(w) { return STKBIG_S || Math.max(3, Math.min(6, 760 / Math.max(w, 1))); }
+  function stkAnim(el, kf, opt) { return new Promise(function (res) { var a = el.animate(kf, opt); a.onfinish = res; a.oncancel = res; }); }
+  // 演出の飾り（stage 直下・札の写しの後ろ＝z 59）
+  var stkRootEl = null; // 消えるとき＝ワイプの中の層（null＝画面全体）
+  function stkRoot() { return stkRootEl || $("stage"); }
+  function stkFx(cls, html) { var d = document.createElement("div"); d.className = "stk-fx " + cls; if (html) d.innerHTML = html; stkRoot().appendChild(d); return d; }
+  function stkWait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  // 火の粉：真ん中（cx,cy）から。up＝上へ立ちのぼる／それ以外＝周りへはじける
+  function stkEmbers(n, cx, cy, up, spread, tone) {
+    for (var i = 0; i < n; i++) (function (i) {
+      var e = stkFx("stk-ember" + (tone ? " " + tone : "")), sz = 6 + Math.random() * 10, a = Math.random() * Math.PI * 2, dist = (spread || 420) * (.4 + Math.random() * .6);
+      var x0 = cx + (up ? (Math.random() - .5) * (spread || 900) : 0), y0 = cy + (up ? 120 + Math.random() * 300 : 0);
+      var x1 = up ? x0 + (Math.random() - .5) * 160 : cx + Math.cos(a) * dist, y1 = up ? y0 - 300 - Math.random() * 400 : cy + Math.sin(a) * dist * .7;
+      e.style.width = e.style.height = sz + "px"; e.style.left = x0 + "px"; e.style.top = y0 + "px";
+      var d = up ? 1100 + Math.random() * 900 : 700 + Math.random() * 600;
+      stkAnim(e, [{ transform: "translate(0,0) scale(1)", opacity: 0 }, { opacity: 1, offset: .12 }, { transform: "translate(" + (x1 - x0) + "px," + (y1 - y0) + "px) scale(.3)", opacity: 0 }],
+        { duration: d, delay: (up ? Math.random() * 900 : Math.random() * 120), easing: "cubic-bezier(.2,.6,.4,1)", fill: "both" }).then(function () { e.remove(); });
+    })(i);
+  }
+  // 真ん中に出るまで（段階ごとの演出）。終わったとき札の写しは真ん中で大きさ S
+  function stkIntroBasic(gh, S) { // 2連（と、まだ決めていない段階）＝ポンと弾んで出る＋光の輪
+    stkAnim(gh.burst, [{ transform: "scale(.2)", opacity: 0 }, { transform: "scale(1)", opacity: 1, offset: .25 }, { transform: "scale(1.6)", opacity: 0 }], { duration: 900, easing: "ease-out", fill: "forwards" });
+    return stkAnim(gh.wrap, [{ transform: "scale(" + S * .2 + ")", opacity: 0 }, { transform: "scale(" + S * 1.18 + ")", opacity: 1, offset: .55 }, { transform: "scale(" + S + ")", opacity: 1 }],
+      { duration: 450, easing: "cubic-bezier(.2,1.4,.4,1)", fill: "forwards" }).then(function () { return stkWait(STKBIG_HOLD); });
+  }
+  function stkIntro3C(gh, S) { // 3連 C 赤いライン＝左右から赤い光の帯が走ってきて真ん中でぶつかり、札が飛び出す
+    var L = stkFx("stk-line3 l"), R = stkFx("stk-line3 r");
+    gh.wrap.style.opacity = 0;
+    stkAnim(L, [{ transform: "translateX(-100%)" }, { transform: "translateX(0)" }], { duration: 420, easing: "cubic-bezier(.7,0,.9,.6)", fill: "forwards" });
+    return stkAnim(R, [{ transform: "translateX(100%)" }, { transform: "translateX(0)" }], { duration: 420, easing: "cubic-bezier(.7,0,.9,.6)", fill: "forwards" }).then(function () {
+      var fl = stkFx("stk-flash3 white");
+      stkAnim(fl, [{ opacity: 0, transform: "scale(.2)" }, { opacity: 1, transform: "scale(1)", offset: .2 }, { opacity: 0, transform: "scale(1.6)" }], { duration: 700, easing: "ease-out", fill: "forwards" }).then(function () { fl.remove(); });
+      [L, R].forEach(function (b) { stkAnim(b, [{ opacity: 1, transform: "scaleY(1)" }, { opacity: 1, transform: "scaleY(3)", offset: .15 }, { opacity: 0, transform: "scaleY(.2)" }], { duration: 900, easing: "ease-out", fill: "forwards" }).then(function () { b.remove(); }); });
+      gh.wrap.style.opacity = "";
+      stkEmbers(22, 960, 540, false, 700);
+      return stkAnim(gh.wrap, [{ transform: "scale(" + S * .1 + ")", opacity: 0 }, { transform: "scale(" + S * 1.25 + ")", opacity: 1, offset: .5 }, { transform: "scale(" + S + ")", opacity: 1 }],
+        { duration: 500, easing: "cubic-bezier(.2,1.5,.4,1)", fill: "forwards" });
+    }).then(function () { return stkWait(1100); });
+  }
+  function stkDim(to, ms) { // 画面を暗く（stk-dim は1枚だけ）
+    var d = document.querySelector(".stk-fx.stk-dim") || stkFx("stk-dim");
+    return stkAnim(d, [{ opacity: +getComputedStyle(d).opacity || 0 }, { opacity: to }], { duration: ms, easing: "ease-in-out", fill: "forwards" }).then(function () { if (!to) d.remove(); });
+  }
+  function stkShake(ms, px) { // 画面がガタッと揺れる（stage の今の transform に足す）
+    var st = stkRoot(), kf = [];
+    for (var i = 0; i <= 8; i++) kf.push({ transform: i === 8 ? "translate(0,0)" : "translate(" + Math.round((Math.random() - .5) * px * 2 * (1 - i / 8)) + "px," + Math.round((Math.random() - .5) * px * 2 * (1 - i / 8)) + "px)" });
+    try { return stkAnim(st, kf, { duration: ms, composite: "add" }); } catch (e) { return stkWait(ms); }
+  }
+  function stkFlash(cls, ms) { var fl = stkFx(cls); return stkAnim(fl, [{ opacity: 0, transform: "scale(.3)" }, { opacity: 1, transform: "scale(1)", offset: .2 }, { opacity: 0, transform: "scale(1.5)" }], { duration: ms || 800, easing: "ease-out", fill: "forwards" }).then(function () { fl.remove(); }); }
+  function stkPopIn(gh, S, ms, from) {
+    gh.wrap.style.opacity = "";
+    return stkAnim(gh.wrap, [{ transform: "scale(" + S * (from || .1) + ")", opacity: 0 }, { transform: "scale(" + S * 1.25 + ")", opacity: 1, offset: .5 }, { transform: "scale(" + S + ")", opacity: 1 }],
+      { duration: ms || 500, easing: "cubic-bezier(.2,1.5,.4,1)", fill: "forwards" });
+  }
+  function stkIntro4A(gh, S) { // 稲妻＝暗くなる→紫の稲妻が真ん中に落ちる（白く光る・揺れる）→落ちた所から札
+    gh.wrap.style.opacity = 0;
+    return stkDim(.55, 450).then(function () { return stkWait(350); }).then(function () {
+      var pts = [[930, -20]], x = 930, y = -20;
+      while (y < 500) { y += 50 + Math.random() * 40; x += (Math.random() - .5) * 130; pts.push([Math.round(x), Math.round(Math.min(y, 540))]); }
+      pts.push([960, 540]);
+      var p = pts.map(function (q) { return q.join(","); }).join(" ");
+      var br = pts[3], br2 = [br[0] + 120, br[1] + 90], br3 = [br2[0] + 40, br2[1] + 110];
+      var bolt = stkFx("stk-bolt", '<svg viewBox="0 0 1920 1080" width="1920" height="1080"><polyline class="g" points="' + p + '"/><polyline class="c" points="' + p + '"/>' +
+        '<polyline class="g s" points="' + br.join(",") + " " + br2.join(",") + " " + br3.join(",") + '"/><polyline class="c s" points="' + br.join(",") + " " + br2.join(",") + " " + br3.join(",") + '"/></svg>');
+      stkAnim(bolt, [{ opacity: 1 }, { opacity: .3, offset: .15 }, { opacity: 1, offset: .3 }, { opacity: .5, offset: .55 }, { opacity: 1, offset: .65 }, { opacity: 0 }], { duration: 1100, fill: "forwards" }).then(function () { bolt.remove(); });
+      var wf = stkFx("stk-whiteout");
+      stkAnim(wf, [{ opacity: .9 }, { opacity: 0 }], { duration: 450, easing: "ease-out", fill: "forwards" }).then(function () { wf.remove(); });
+      stkShake(500, 18);
+      stkFlash("stk-flash4", 900);
+      stkEmbers(30, 960, 540, false, 700, "p");
+      return stkPopIn(gh, S, 520);
+    }).then(function () { stkDim(0, 700); return stkWait(1200); });
+  }
+  var RAINBOW = ["#ff3b3b", "#ff9f1a", "#ffe14d", "#3ddc6a", "#35b8ff", "#5a6bff", "#c25bff"];
+  function stkConfetti(n, ms) { // 虹色の紙吹雪（上から降る）
+    for (var i = 0; i < n; i++) (function (i) {
+      var c = stkFx("stk-confetti"), w = 10 + Math.random() * 12;
+      c.style.left = Math.round(Math.random() * 1920) + "px"; c.style.top = "-30px"; c.style.width = w + "px"; c.style.height = Math.round(w * (1.6 + Math.random())) + "px";
+      c.style.background = RAINBOW[i % RAINBOW.length];
+      var dx = (Math.random() - .5) * 300, rot = (Math.random() - .5) * 1440;
+      stkAnim(c, [{ transform: "translate(0,0) rotate(0deg)", opacity: 1 }, { opacity: 1, offset: .85 }, { transform: "translate(" + dx + "px," + (1100 + Math.random() * 100) + "px) rotate(" + rot + "deg)", opacity: 0 }],
+        { duration: (ms || 2600) * (.7 + Math.random() * .5), delay: Math.random() * 700, easing: "cubic-bezier(.3,.2,.6,1)", fill: "both" }).then(function () { c.remove(); });
+    })(i);
+  }
+  function stkIntro5A(gh, S) { // 虹の光の柱＝暗くなる→下から虹の柱が1本ずつ5本→真ん中で合体→札
+    gh.wrap.style.opacity = 0;
+    var cols = ["#ff3b3b", "#ff9f1a", "#3ddc6a", "#35b8ff", "#c25bff"], ps = [];
+    return stkDim(.6, 400).then(function () {
+      var chain = Promise.resolve();
+      cols.forEach(function (c, i) {
+        chain = chain.then(function () {
+          var p = stkFx("stk-pillar"); p.style.left = (960 + (i - 2) * 300 - 45) + "px"; p.style.setProperty("--pc", c); ps.push(p);
+          stkAnim(p, [{ transform: "scaleY(0)", opacity: 1 }, { transform: "scaleY(1.04)", opacity: 1, offset: .7 }, { transform: "scaleY(1)", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2,1,.3,1)", fill: "forwards" });
+          stkShake(160, 6 + i * 2);
+          return stkWait(340);
+        });
+      });
+      return chain;
+    }).then(function () { return stkWait(150); }).then(function () {
+      return Promise.all(ps.map(function (p, i) { return stkAnim(p, [{ transform: "translateX(0) scaleX(1)" }, { transform: "translateX(" + (2 - i) * 300 + "px) scaleX(1.6)" }], { duration: 380, easing: "cubic-bezier(.7,0,.9,.6)", fill: "forwards" }); }));
+    }).then(function () {
+      ps.forEach(function (p) { stkAnim(p, [{ opacity: 1 }, { opacity: 0 }], { duration: 600, fill: "forwards" }).then(function () { p.remove(); }); });
+      var wf = stkFx("stk-whiteout"); stkAnim(wf, [{ opacity: .95 }, { opacity: 0 }], { duration: 600, easing: "ease-out", fill: "forwards" }).then(function () { wf.remove(); });
+      stkFlash("stk-flash5", 1100); stkShake(500, 20); stkConfetti(90, 2600);
+      return stkPopIn(gh, S, 560);
+    }).then(function () { stkDim(0, 800); return stkWait(1500); });
+  }
+  function stkGoldDust(n, ms) { // 金の粉が上から舞い落ちる
+    for (var i = 0; i < n; i++) (function () {
+      var e = stkFx("stk-ember g"), sz = 4 + Math.random() * 8, x = 360 + Math.random() * 1200;
+      e.style.width = e.style.height = sz + "px"; e.style.left = x + "px"; e.style.top = (-20 - Math.random() * 200) + "px";
+      stkAnim(e, [{ transform: "translate(0,0)", opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .75 }, { transform: "translate(" + ((Math.random() - .5) * 200) + "px," + (700 + Math.random() * 400) + "px)", opacity: 0 }],
+        { duration: (ms || 3000) * (.7 + Math.random() * .5), delay: Math.random() * 900, easing: "linear", fill: "both" }).then(function () { e.remove(); });
+    })();
+  }
+  function stkGoldFlash(ms) { var wf = stkFx("stk-whiteout gold"); stkAnim(wf, [{ opacity: .95 }, { opacity: 0 }], { duration: ms || 700, easing: "ease-out", fill: "forwards" }).then(function () { wf.remove(); }); }
+  function stkIntro6C(gh, S) { // 黄金の渦＝暗転→画面のふちから金の粒が渦を巻いて集まる→真ん中で固まって札→衝撃波
+    gh.wrap.style.opacity = 0;
+    var core;
+    return stkDim(.85, 500).then(function () {
+      core = stkFx("stk-core6");
+      stkAnim(core, [{ transform: "scale(0)", opacity: 0 }, { transform: "scale(.4)", opacity: .8, offset: .3 }, { transform: "scale(1.2)", opacity: 1 }], { duration: 2600, easing: "ease-in", fill: "forwards" });
+      for (var i = 0; i < 140; i++) (function (i) {
+        var e = stkFx("stk-ember g"), sz = 6 + Math.random() * 10, a0 = Math.random() * Math.PI * 2, r0 = 900 + Math.random() * 300, turns = 1.2 + Math.random() * .6, kf = [];
+        e.style.width = e.style.height = sz + "px"; e.style.left = "960px"; e.style.top = "540px";
+        for (var k = 0; k <= 10; k++) { var t = k / 10, a = a0 + t * turns * Math.PI * 2, r = r0 * Math.pow(1 - t, 1.3); kf.push({ transform: "translate(" + Math.round(Math.cos(a) * r * 1.2) + "px," + Math.round(Math.sin(a) * r * .75) + "px) scale(" + (1 - t * .6) + ")", opacity: k === 0 ? 0 : (k === 10 ? 0 : 1) }); }
+        stkAnim(e, kf, { duration: 1500 + Math.random() * 700, delay: Math.random() * 700, easing: "cubic-bezier(.4,0,.8,.6)", fill: "both" }).then(function () { e.remove(); });
+      })(i);
+      return stkWait(2600);
+    }).then(function () {
+      // 固まる（ぎゅっと縮んで震える）
+      return stkAnim(core, [{ transform: "scale(1.2)" }, { transform: "scale(.7) translateX(-5px)", offset: .4 }, { transform: "scale(.6) translateX(5px)", offset: .7 }, { transform: "scale(.55)" }], { duration: 400, fill: "forwards" });
+    }).then(function () {
+      stkAnim(core, [{ transform: "scale(.55)", opacity: 1 }, { transform: "scale(3)", opacity: 0 }], { duration: 500, easing: "ease-out", fill: "forwards" }).then(function () { core.remove(); });
+      [0, 160].forEach(function (d) { var sw = stkFx("stk-shock6"); stkAnim(sw, [{ transform: "scale(.1)", opacity: 1 }, { transform: "scale(1)", opacity: 0 }], { duration: 900, delay: d, easing: "cubic-bezier(.2,.7,.4,1)", fill: "both" }).then(function () { sw.remove(); }); });
+      stkGoldFlash(600); stkShake(550, 22); stkEmbers(40, 960, 540, false, 800, "g");
+      return stkPopIn(gh, S, 560);
+    }).then(function () { stkGoldDust(40, 2600); return stkWait(1500); }).then(function () { stkDim(0, 700); return stkWait(400); });
+  }
+  function stkWrapAnim(gh, S, kf, opt) { // 包みの動き（scale S を前提に足す）
+    return stkAnim(gh.wrap, kf.map(function (k) { var o = {}; for (var p in k) o[p] = k[p]; o.transform = (k.transform || "") + " scale(" + S * (k.s || 1) + ")"; delete o.s; return o; }), opt);
+  }
+  function stkShards(n, cx, cy, cls) { // 破片が飛び散る
+    for (var i = 0; i < n; i++) (function () {
+      var sh = stkFx("stk-shard" + (cls ? " " + cls : "")), a = Math.random() * Math.PI * 2, d = 400 + Math.random() * 600, w = 50 + Math.random() * 110;
+      var x = cx + Math.cos(a) * Math.random() * 300, y = cy + Math.sin(a) * Math.random() * 80;
+      sh.style.left = (x - w / 2) + "px"; sh.style.top = (y - w / 2) + "px"; sh.style.width = sh.style.height = w + "px";
+      sh.style.clipPath = "polygon(" + [0, 1, 2].map(function () { return Math.round(Math.random() * 100) + "% " + Math.round(Math.random() * 100) + "%"; }).join(",") + ")";
+      stkAnim(sh, [{ transform: "translate(0,0) rotate(0)", opacity: 1 }, { transform: "translate(" + Math.round(Math.cos(a) * d) + "px," + Math.round(Math.sin(a) * d * .6 + 380) + "px) rotate(" + Math.round((Math.random() - .5) * 720) + "deg)", opacity: 0 }],
+        { duration: 900 + Math.random() * 500, easing: "cubic-bezier(.3,.6,.6,1)", fill: "forwards" }).then(function () { sh.remove(); });
+    })();
+  }
+  function stkPuffs(n, cx, cy, cls, up) { // 煙・空気のかたまり
+    for (var i = 0; i < n; i++) (function (i) {
+      var p = stkFx("stk-puff" + (cls ? " " + cls : "")), sz = 40 + Math.random() * 70;
+      p.style.width = p.style.height = sz + "px"; p.style.left = (cx - sz / 2 + (Math.random() - .5) * 60) + "px"; p.style.top = (cy - sz / 2) + "px";
+      var dx = up ? (Math.random() - .5) * 120 : 160 + Math.random() * 220, dy = up ? -(200 + Math.random() * 200) : (Math.random() - .5) * 160;
+      stkAnim(p, [{ transform: "translate(0,0) scale(.4)", opacity: 0 }, { opacity: .85, offset: .2 }, { transform: "translate(" + dx + "px," + dy + "px) scale(1.6)", opacity: 0 }],
+        { duration: 900 + Math.random() * 500, delay: i * (up ? 110 : 60), easing: "ease-out", fill: "both" }).then(function () { p.remove(); });
+    })(i);
+  }
+  // ── 2連 ──
+  function stkOut2B(gh, S) { // ネタ：空気が抜けてしおれ、ひらひら落ちる
+    stkPuffs(10, 960 + gh.chip.offsetWidth * S * .45, 540, "air", false);
+    return stkWrapAnim(gh, S, [{ transform: "rotate(0)" }, { transform: "rotate(-5deg)", s: .95, offset: .2 }, { transform: "rotate(5deg)", s: .88, offset: .4 }, { transform: "rotate(-4deg)", s: .8, offset: .6 }, { transform: "rotate(3deg)", s: .74, offset: .8 }, { transform: "rotate(14deg)", s: .68 }],
+      { duration: 800, fill: "forwards" }).then(function () {
+      stkAnim(gh.chip, [{ filter: "none" }, { filter: "saturate(.35) brightness(.85)" }], { duration: 300, fill: "forwards" });
+      return stkWrapAnim(gh, S, [{ transform: "translate(0,0) rotate(14deg)", s: .68, opacity: 1 }, { transform: "translate(90px,180px) rotate(-12deg)", s: .66, offset: .3 }, { transform: "translate(-70px,360px) rotate(16deg)", s: .64, offset: .6 }, { transform: "translate(40px,620px) rotate(-8deg)", s: .62, opacity: 0 }],
+        { duration: 1500, easing: "ease-in", fill: "forwards" });
+    });
+  }
+  // ── 3連 ──
+  function stkOut3B(gh, S) { // ネタ：火が消えたように煙がプスプス→黒ずんで消える
+    var top = 540 - gh.chip.offsetHeight * S * .5;
+    stkPuffs(5, 960 - 120, top, "smoke", true);
+    stkAnim(gh.chip, [{ filter: "none" }, { filter: "brightness(.75) saturate(.6)", offset: .4 }, { filter: "brightness(.35) saturate(.2)" }], { duration: 1700, fill: "forwards" });
+    return stkWrapAnim(gh, S, [{ transform: "translateX(0)" }, { transform: "translateX(-6px)", offset: .1 }, { transform: "translateX(6px)", offset: .2 }, { transform: "translateX(0)", offset: .3 }, { transform: "translateX(0)", offset: .55 }, { transform: "translateX(-5px)", offset: .62 }, { transform: "translateX(5px)", offset: .7 }, { transform: "translateX(0)" }], { duration: 1700, fill: "forwards" })
+      .then(function () { stkPuffs(4, 960 + 80, top, "smoke", true); return stkWait(300); })
+      .then(function () { return stkWrapAnim(gh, S, [{ transform: "translateY(0)", opacity: 1 }, { transform: "translateY(40px)", s: .9, opacity: 0 }], { duration: 700, easing: "ease-in", fill: "forwards" }); });
+  }
+  function stkBolt(x0) {
+    var pts = [[x0, -20]], x = x0, y = -20;
+    while (y < 500) { y += 50 + Math.random() * 40; x += (Math.random() - .5) * 130; pts.push([Math.round(x), Math.round(Math.min(y, 540))]); }
+    pts.push([960, 540]);
+    var p = pts.map(function (q) { return q.join(","); }).join(" ");
+    var bolt = stkFx("stk-bolt", '<svg viewBox="0 0 1920 1080" width="1920" height="1080"><polyline class="g" points="' + p + '"/><polyline class="c" points="' + p + '"/></svg>');
+    bolt.style.zIndex = 62;
+    stkAnim(bolt, [{ opacity: 1 }, { opacity: .3, offset: .15 }, { opacity: 1, offset: .3 }, { opacity: .5, offset: .55 }, { opacity: 1, offset: .65 }, { opacity: 0 }], { duration: 900, fill: "forwards" }).then(function () { bolt.remove(); });
+  }
+  function stkOut4A(gh, S) { // 稲妻が落ちて砕け散る
+    return stkDim(.5, 300).then(function () { return stkWait(250); }).then(function () {
+      stkBolt(940);
+      var wf = stkFx("stk-whiteout"); stkAnim(wf, [{ opacity: .85 }, { opacity: 0 }], { duration: 400, easing: "ease-out", fill: "forwards" }).then(function () { wf.remove(); });
+      stkShake(500, 18); stkFlash("stk-flash4", 800);
+      stkShards(26, 960, 540, "p4"); stkEmbers(24, 960, 540, false, 700, "p");
+      gh.wrap.style.opacity = 0;
+      return stkWait(1300);
+    }).then(function () { stkDim(0, 600); return stkWait(400); });
+  }
+  function stkOut5D(gh, S) { // ネタ：虹色の風船になって、ふわふわ空へ
+    var w = gh.chip.offsetWidth, b = document.createElement("div"); b.className = "stk-balloon5";
+    b.style.width = (w * .26) + "px"; b.style.height = (w * .32) + "px"; b.style.marginLeft = (-w * .13) + "px";
+    gh.wrap.appendChild(b);
+    stkWrapAnim(gh, S, [{ transform: "translate(0,0)" }, { transform: "translate(0,190px)", s: .62 }], { duration: 450, easing: "ease-out", fill: "forwards" });
+    return stkAnim(b, [{ transform: "scale(0)" }, { transform: "scale(1.15)", offset: .7 }, { transform: "scale(1)" }], { duration: 500, easing: "cubic-bezier(.2,1.4,.4,1)", fill: "forwards" })
+      .then(function () { return stkWait(350); })
+      .then(function () {
+        return stkWrapAnim(gh, S, [{ transform: "translate(0,190px) rotate(0)", s: .62 }, { transform: "translate(60px,-20px) rotate(5deg)", s: .62, offset: .3 }, { transform: "translate(-50px,-300px) rotate(-5deg)", s: .58, offset: .6 }, { transform: "translate(40px,-900px) rotate(4deg)", s: .55 }], { duration: 2300, easing: "cubic-bezier(.4,0,.7,.6)", fill: "forwards" });
+      });
+  }
+  function stkOut6A(gh, S) { // 出るときの逆：金の粒にほどけて、渦を巻きながら外へ散る
+    var core;
+    return stkDim(.85, 400).then(function () {
+      core = stkFx("stk-core6");
+      stkAnim(gh.chip, [{ filter: "none" }, { filter: "brightness(2.2) sepia(.6)" }], { duration: 400, fill: "forwards" });
+      return stkWait(400);
+    }).then(function () {
+      stkWrapAnim(gh, S, [{ opacity: 1 }, { s: .6, opacity: 0 }], { duration: 400, fill: "forwards" });
+      stkAnim(core, [{ transform: "scale(1.2)", opacity: 1 }, { transform: "scale(0)", opacity: 0 }], { duration: 2000, easing: "ease-out", fill: "forwards" }).then(function () { core.remove(); });
+      for (var i = 0; i < 140; i++) (function () {
+        var e = stkFx("stk-ember g"), sz = 6 + Math.random() * 10, a0 = Math.random() * Math.PI * 2, r1 = 900 + Math.random() * 300, turns = 1 + Math.random() * .6, kf = [];
+        e.style.width = e.style.height = sz + "px"; e.style.left = "960px"; e.style.top = "540px";
+        for (var k = 0; k <= 10; k++) { var t = k / 10, a = a0 + t * turns * Math.PI * 2, r = r1 * Math.pow(t, 1.3); kf.push({ transform: "translate(" + Math.round(Math.cos(a) * r * 1.2) + "px," + Math.round(Math.sin(a) * r * .75) + "px) scale(" + (.4 + t * .6) + ")", opacity: k === 10 ? 0 : 1 }); }
+        stkAnim(e, kf, { duration: 1700 + Math.random() * 700, delay: Math.random() * 300, easing: "cubic-bezier(.2,.4,.6,1)", fill: "both" }).then(function () { e.remove(); });
+      })();
+      return stkWait(2300);
+    }).then(function () { stkDim(0, 800); return stkWait(500); });
+  }
+  // 真ん中に出るまで（段階ごと）＝2連 ポン／3連 赤いライン／4連 稲妻／5連 虹の光の柱／6連以上 黄金の渦
+  function stkIntro(gh, S, n, txt) {
+    if (n >= 6) return stkIntro6C(gh, S, n, txt);
+    if (n === 5) return stkIntro5A(gh, S, n, txt);
+    if (n === 4) return stkIntro4A(gh, S, n, txt);
+    if (n === 3) return stkIntro3C(gh, S, n, txt);
+    return stkIntroBasic(gh, S, n, txt);
+  }
+  // 消える（ワイプの中央に来たあと）＝2連 今の3種＋空気が抜ける のランダム／3連 煙／4連 稲妻で砕ける／5連 風船／6連以上 粒になって散る
+  function stkOutro(gh, S, kind) {
+    var m = /(\d+)連/.exec(gh.chip.textContent), n = m ? +m[1] : 2;
+    if (n >= 6) return stkOut6A(gh, S, n);
+    if (n === 5) return stkOut5D(gh, S, n);
+    if (n === 4) return stkOut4A(gh, S, n);
+    if (n === 3) return stkOut3B(gh, S, n);
+    if (Math.random() < .25) return stkOut2B(gh, S, n);
+    gh.chip.classList.add(kind); return stkWait(1500); // 今の3種（砕ける／しぼむ／落ちる）
+  }
+  // 出る：真ん中に大きく（段階ごとの演出）→札の位置へ。終わるまで本物の札は visibility:hidden
+  function stkBigIn(chip, n) {
+    chip.__bigIn = true; chip.style.visibility = "hidden"; chip.classList.remove("up");
+    var txt = chip.textContent.replace("連中", "連続中");
+    stkBigQ = stkBigQ.then(function () {
+      if (!chip.__bigIn || chip.style.display === "none") { chip.__bigIn = false; chip.style.visibility = ""; return; }
+      var gh = stkGhost(chip, txt), w = gh.chip.offsetWidth, h = gh.chip.offsetHeight, S = stkBigScale(w);
+      gh.wrap.style.left = (960 - w / 2) + "px"; gh.wrap.style.top = (540 - h / 2) + "px"; gh.wrap.style.width = w + "px"; gh.wrap.style.height = h + "px";
+      return stkIntro(gh, S, n, txt).then(function () {
+        // 行き先＝本物の札（隠したまま位置は決まっている）。②の短い文字「連中」は着く直前に入れ替え
+        var t = stkStageBox(chip), ww = gh.chip.offsetWidth;
+        var dx = (t.x + t.w / 2) - 960, dy = (t.y + t.h / 2) - 540, k = t.w / ww;
+        if (chip.textContent !== txt) setTimeout(function () { gh.chip.textContent = chip.textContent; }, 560);
+        return stkAnim(gh.wrap, [{ transform: "translate(0,0) scale(" + S + ")" }, { transform: "translate(" + dx + "px," + dy + "px) scale(" + k + ")" }],
+          { duration: 800, easing: "cubic-bezier(.6,0,.3,1)", fill: "forwards" });
+      }).then(function () {
+        gh.wrap.remove(); chip.__bigIn = false; chip.style.visibility = "";
+        chip.classList.remove("up"); void chip.offsetWidth; chip.classList.add("up");
+        setTimeout(function () { chip.classList.remove("up"); }, 600);
+      });
+    }).catch(function () { chip.__bigIn = false; chip.style.visibility = ""; });
+  }
+  // 消える：札の位置から真ん中へ大きく→そこで今の消え方（砕ける／しぼむ／落ちる）
+  // 消えるのはワイプの中だけ（12/20 Naoto「全画面は申し訳ない」）＝ワイプの上に切り抜きの層を置き、中を 1920×1080 の仮の画面として縮めて使う。&stkoutlocal=0 で全画面
+  var STKLOCAL = params.get("stkoutlocal") !== "0";
+  function stkLocal(cb) {
+    var k = cb.w / 1920, o = document.createElement("div"), i = document.createElement("div");
+    o.className = "stk-local"; o.style.left = cb.x + "px"; o.style.top = cb.y + "px"; o.style.width = cb.w + "px"; o.style.height = cb.h + "px";
+    i.className = "stk-local-in"; i.style.top = (cb.h / 2 - 540 * k) + "px"; i.style.transform = "scale(" + k + ")";
+    o.appendChild(i); $("stage").appendChild(o);
+    return { outer: o, inner: i, k: k };
+  }
+  function stkBigOut(chip, kind) {
+    var cam = chip.closest(".cam") || chip.parentNode, from = stkStageBox(chip), cb = stkStageBox(cam), gh = stkGhost(chip);
+    gh.wrap.style.visibility = "hidden";
+    var w = gh.chip.offsetWidth, h = gh.chip.offsetHeight;
+    gh.wrap.style.left = (960 - w / 2) + "px"; gh.wrap.style.top = (540 - h / 2) + "px"; gh.wrap.style.width = w + "px"; gh.wrap.style.height = h + "px";
+    var L = null;
+    stkBigQ = stkBigQ.then(function () {
+      L = STKLOCAL && cb.w > 50 ? stkLocal(cb) : null;
+      var k = L ? L.k : 1, S = L ? Math.max(2, Math.min(9, 1300 / Math.max(w, 1))) : stkBigScale(w);
+      var vx = L ? (from.x + from.w / 2 - cb.x) / k : from.x + from.w / 2, vy = L ? (from.y + from.h / 2 - cb.y - cb.h / 2) / k + 540 : from.y + from.h / 2;
+      var dx = vx - 960, dy = vy - 540, kk = (from.w / k) / w;
+      if (L) { L.inner.appendChild(gh.wrap); stkRootEl = L.inner; }
+      gh.wrap.style.visibility = "";
+      return stkAnim(gh.wrap, [
+        { transform: "translate(" + dx + "px," + dy + "px) scale(" + kk + ")" },
+        { transform: "translate(0,0) scale(" + S + ")" }
+      ], { duration: 650, easing: "cubic-bezier(.5,0,.3,1)", fill: "forwards" }).then(function () {
+        return new Promise(function (r) { setTimeout(r, 350); });
+      }).then(function () {
+        return stkOutro(gh, S, kind);
+      }).then(function () { gh.wrap.remove(); if (L) L.outer.remove(); stkRootEl = null; });
+    }).catch(function () { gh.wrap.remove(); if (L) L.outer.remove(); stkRootEl = null; });
+  }
   function currentStreakOf(pid) {
     if (!state || !state.results) return 0;
     var best = null, bestSec = -1;
@@ -9821,6 +10143,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
     ["a", "b"].forEach(function (slot) {
       var rc = seats[slot], n = 0, pid = rc ? rc.id : "";
       try { n = rc ? currentStreakOf(rc.id) : 0; } catch (e) { n = 0; }
+      var prev66 = pid && stkLastN.hasOwnProperty(pid) ? stkLastN[pid] : null, held66 = false; // #66
       ["np-talk-", "np-race-"].forEach(function (p) {
         var el = $(p + slot), cam = el && el.closest(".cam");
         if (!cam) return;
@@ -9839,11 +10162,14 @@ if (HJ64) document.documentElement.classList.add("hj64");
         if (cam.querySelector(".hit-fx-badge") || stkHeld(rc && rc.name)) { // 的中バッジの間は隠す（数は覚えたまま）・#30 新しい的中の演出が終わるまでも
           if (chip) chip.style.display = "none";
           setFrame(false);
+          held66 = true; // #66 隠している間は「見せた数」を進めない＝出たときに大きく
           return;
         }
         if (n < 2) {
           if (shown && chip.__pid === pid) {                              // 途切れた＝ランダムな消え方
             var k = (DEBUG && window.__stkOutKind) || ["outA", "outB", "outC"][Math.floor(Math.random() * 3)];
+            if (STKBIG && stkCamShown(cam) && !chip.__bigIn) { stkBigOut(chip, k); hide(); return; } // #66 大きく消える（本物の札はすぐ消す）
+            chip.__bigIn = false; chip.style.visibility = "";
             chip.__out = true; setFrame(false);
             chip.classList.remove("up"); chip.classList.add(k);
             setTimeout(function () { chip.__out = false; hide(); }, 1500);
@@ -9873,7 +10199,9 @@ if (HJ64) document.documentElement.classList.add("hj64");
           if (chip.style.top !== tTop) chip.style.top = tTop;
           if (chip.style.right !== tRight) chip.style.right = tRight;
         }
-        if (n > (chip.__n || 0)) {                                         // 数が増えた（出た瞬間も）＝ポン
+        var big66 = STKBIG && prev66 !== null && n > prev66 && stkCamShown(cam);
+        if (big66) stkBigIn(chip, n);                                           // #66 数が増えた＝大きく出る
+        else if (n > (chip.__n || 0) && !chip.__bigIn) {                   // 数が増えた（出た瞬間も）＝ポン
           chip.classList.remove("up"); void chip.offsetWidth; chip.classList.add("up");
           setTimeout(function () { chip.classList.remove("up"); }, 600);
         }
@@ -9881,9 +10209,10 @@ if (HJ64) document.documentElement.classList.add("hj64");
         setFrame(n >= 5);
         if (frame) frame.classList.toggle("f6", STK6 && n >= 6); // #59
       });
+      if (pid && !held66) stkLastN[pid] = n; // #66
     });
   }
-  if (DEBUG) window.__stk = { at: streakAt, cur: currentStreakOf, render: renderStreakChips, hold: stkHold };
+  if (DEBUG) window.__stk = { at: streakAt, cur: currentStreakOf, render: renderStreakChips, hold: stkHold, lastN: stkLastN };
   /* ══ §157 バッジは当てた人について行く（10/18 Naoto「席替えしたら演出はそのままやり切って、バッジから移す」） ══
      ・前奏（スロット・神降臨など）は始まった席でやり切る（途中の演出を動かすと CSS の動きとタイマーがずれる＝作り直しが要る）
      ・バッジは出る瞬間に当てた人の席へ（fireHitFx）／バッジが出ている35秒の間に席替えしたら、残り時間のままバッジと枠の光を新しい席へ（followBadges）

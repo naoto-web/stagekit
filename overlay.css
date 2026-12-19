@@ -4807,6 +4807,148 @@ html.nmgap .sl2-row .sl2-nm { padding-right: 8px; }
 .stk-chip.t5.t6::before, body.stk-tr .stk-chip.t5.t6::before { content: "👑"; font-size: 30px; left: -40px; top: calc(50% - 17px); bottom: auto; animation: stkTw 1s ease-in-out infinite; }
 .stk-chip.t5.t6::after { content: "✨"; font-size: 24px; animation-duration: 1s; }
 .stk-frame.f6 { animation: stk6Frame 1.2s ease-in-out infinite; }
+/* #66（12/20 Naoto）札の出る・消えるを大きく＝札の写し（.stk-big-chip）を stage 直下の包み（.stk-big）に入れて動かす。
+   包みが移動と拡大、中の札は段階の色・動き（弾む・虹・光）をそのまま。後ろに光の輪（.stk-big-burst） */
+.stk-big { position: absolute; z-index: 60; pointer-events: none; transform-origin: 50% 50%; will-change: transform; display: flex; align-items: center; justify-content: center; }
+.stk-big .stk-chip.stk-big-chip, body.stk-tr .stk-big .stk-chip.stk-big-chip { position: relative; left: auto; top: auto; right: auto; bottom: auto; margin: 0; flex: none; transform-origin: 50% 50%; display: block; }
+/* 段階ごとの飾り（stage 直下・札の写しの後ろ） */
+.stk-fx { position: absolute; pointer-events: none; z-index: 59; }
+.stk-ember { border-radius: 50%; background: radial-gradient(circle, #fff7c2 0%, #ffcc33 35%, #ff6a00 70%, rgba(255,60,0,0) 100%); box-shadow: 0 0 10px 3px rgba(255,140,0,.8); }
+/* 3連 A 炎：画面の下半分から立ちのぼる炎（3枚の揺れる層） */
+.stk-fire { left: 0; bottom: 0; width: 1920px; height: 760px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to top, #000 45%, rgba(0,0,0,.6) 70%, transparent 100%); mask-image: linear-gradient(to top, #000 45%, rgba(0,0,0,.6) 70%, transparent 100%); }
+.stk-fire i { position: absolute; left: -10%; right: -10%; bottom: -40px; height: 100%;
+  background: radial-gradient(ellipse 9% 55% at 10% 100%, rgba(255,230,120,.95), rgba(255,120,0,.75) 45%, rgba(200,20,0,0) 75%),
+              radial-gradient(ellipse 8% 48% at 28% 100%, rgba(255,210,90,.9), rgba(255,90,0,.7) 45%, rgba(200,20,0,0) 75%),
+              radial-gradient(ellipse 10% 60% at 47% 100%, rgba(255,240,150,.95), rgba(255,110,0,.75) 45%, rgba(200,20,0,0) 75%),
+              radial-gradient(ellipse 8% 50% at 66% 100%, rgba(255,215,100,.9), rgba(255,90,0,.7) 45%, rgba(200,20,0,0) 75%),
+              radial-gradient(ellipse 9% 56% at 85% 100%, rgba(255,230,120,.95), rgba(255,120,0,.75) 45%, rgba(200,20,0,0) 75%);
+  animation: stkFlick 0.5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.stk-fire i:nth-child(2) { left: -4%; right: -16%; opacity: .85; animation-duration: .37s; animation-delay: -.2s; filter: hue-rotate(-12deg); }
+.stk-fire i:nth-child(3) { left: -16%; right: -4%; opacity: .7; animation-duration: .43s; animation-delay: -.1s; height: 80%; }
+@keyframes stkFlick { 0% { transform: scaleY(.92) scaleX(1.02) translateX(-14px); } 100% { transform: scaleY(1.1) scaleX(.98) translateX(14px); } }
+/* 3連 B・C の光（真ん中） */
+.stk-flash3 { left: 960px; top: 540px; width: 1500px; height: 1500px; margin: -750px 0 0 -750px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(255,120,110,.85) 18%, rgba(230,30,30,.45) 38%, rgba(200,0,0,0) 62%); }
+.stk-flash3.white { background: radial-gradient(circle, #fff 0%, rgba(255,235,235,.9) 14%, rgba(255,80,80,.5) 32%, rgba(220,0,0,0) 58%); }
+/* 3連 C 赤い光の帯（左右から） */
+.stk-line3 { top: 522px; height: 36px; width: 980px; border-radius: 18px;
+  background: linear-gradient(90deg, rgba(255,40,40,0), #ff2a2a 30%, #ff8a80 85%, #fff); box-shadow: 0 0 26px 10px rgba(255,40,40,.75); }
+.stk-line3.l { left: -20px; }
+/* 5連（虹）の飾り */
+.stk-flash2 { left: 960px; top: 540px; width: 1300px; height: 1300px; margin: -650px 0 0 -650px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, rgba(255,200,120,.85) 16%, rgba(255,150,0,.45) 36%, rgba(255,120,0,0) 60%); }
+.stk-flash5 { left: 960px; top: 540px; width: 1800px; height: 1800px; margin: -900px 0 0 -900px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255,255,255,.85) 10%, rgba(255,255,255,0) 40%), conic-gradient(#ff3b3b, #ff9f1a, #ffe14d, #3ddc6a, #35b8ff, #5a6bff, #c25bff, #ff3b3b);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.7) 30%, transparent 62%); mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,.7) 30%, transparent 62%); }
+.stk-pillar { bottom: 0; width: 90px; height: 1080px; transform-origin: 50% 100%; z-index: 59; border-radius: 45px 45px 0 0;
+  background: linear-gradient(to top, #fff 0%, var(--pc) 35%, rgba(255,255,255,.0) 100%); box-shadow: 0 0 40px 16px var(--pc); }
+.stk-confetti { top: 0; z-index: 61; border-radius: 2px; }
+.stk-wave5 { left: 0; top: -100px; width: 700px; height: 1280px; z-index: 61; opacity: .85; filter: blur(14px);
+  background: linear-gradient(90deg, rgba(255,255,255,0), #ff3b3b 12%, #ff9f1a 24%, #ffe14d 36%, #3ddc6a 50%, #35b8ff 64%, #5a6bff 76%, #c25bff 88%, rgba(255,255,255,0)); }
+.stk-halo5 { left: 960px; top: 540px; width: 2400px; height: 2400px; margin: -1200px 0 0 -1200px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,59,59,.85) 0deg 5deg, transparent 5deg 15deg, rgba(255,225,77,.85) 15deg 20deg, transparent 20deg 30deg, rgba(61,220,106,.85) 30deg 35deg, transparent 35deg 45deg, rgba(53,184,255,.85) 45deg 50deg, transparent 50deg 60deg, rgba(194,91,255,.85) 60deg 65deg, transparent 65deg 75deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 6%, #000 12%, rgba(0,0,0,.6) 30%, transparent 50%); mask-image: radial-gradient(circle, transparent 6%, #000 12%, rgba(0,0,0,.6) 30%, transparent 50%); }
+/* 4連（紫）の飾り */
+.stk-ember.p { background: radial-gradient(circle, #fff 0%, #e6c4ff 35%, #a64dff 70%, rgba(120,0,255,0) 100%); box-shadow: 0 0 10px 3px rgba(170,80,255,.85); }
+.stk-dim { left: 0; top: 0; width: 1920px; height: 1080px; background: #0a0414; opacity: 0; z-index: 58; }
+.stk-whiteout { left: 0; top: 0; width: 1920px; height: 1080px; background: #f4e8ff; z-index: 61; }
+.stk-flash4 { left: 960px; top: 540px; width: 1600px; height: 1600px; margin: -800px 0 0 -800px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(230,190,255,.9) 14%, rgba(160,60,255,.55) 34%, rgba(110,0,220,0) 62%); }
+.stk-bolt { left: 0; top: 0; width: 1920px; height: 1080px; }
+.stk-bolt polyline { fill: none; stroke-linejoin: miter; stroke-linecap: round; }
+.stk-bolt .g { stroke: rgba(170,80,255,.75); stroke-width: 34; filter: blur(10px); }
+.stk-bolt .c { stroke: #fff; stroke-width: 9; filter: drop-shadow(0 0 6px #d9a6ff); }
+.stk-bolt .g.s { stroke-width: 18; } .stk-bolt .c.s { stroke-width: 5; }
+.stk-line4 { border-radius: 18px; box-shadow: 0 0 26px 10px rgba(160,60,255,.8); }
+.stk-line4.l { left: -20px; top: 522px; height: 36px; width: 980px; background: linear-gradient(90deg, rgba(160,60,255,0), #9b30ff 30%, #e0b3ff 85%, #fff); }
+.stk-line4.r { right: -20px; top: 522px; height: 36px; width: 980px; background: linear-gradient(270deg, rgba(160,60,255,0), #9b30ff 30%, #e0b3ff 85%, #fff); }
+.stk-line4.t { top: -20px; left: 942px; width: 36px; height: 580px; background: linear-gradient(180deg, rgba(160,60,255,0), #9b30ff 30%, #e0b3ff 85%, #fff); }
+.stk-line4.b { bottom: -20px; left: 942px; width: 36px; height: 580px; background: linear-gradient(0deg, rgba(160,60,255,0), #9b30ff 30%, #e0b3ff 85%, #fff); }
+.stk-orb { left: 830px; top: 410px; width: 260px; height: 260px; border-radius: 50%; transition: background .15s, box-shadow .15s; }
+.stk-orb.o { background: radial-gradient(circle at 38% 34%, #fff 0%, #ffe0b2 18%, #ffa726 48%, #e65100 100%); box-shadow: 0 0 50px 18px rgba(255,152,0,.75); }
+.stk-orb.r { background: radial-gradient(circle at 38% 34%, #fff 0%, #ffcdd2 18%, #ef5350 48%, #b71c1c 100%); box-shadow: 0 0 60px 22px rgba(244,67,54,.8); }
+.stk-orb.p { background: radial-gradient(circle at 38% 34%, #fff 0%, #f3d1ff 18%, #b04ce0 48%, #4a148c 100%); box-shadow: 0 0 80px 30px rgba(170,80,255,.85); }
+.stk-crack { left: 0; top: 0; width: 1920px; height: 1080px; z-index: 61; }
+.stk-crack polyline { fill: none; stroke: #fff; stroke-width: 4; stroke-linejoin: bevel; filter: drop-shadow(0 0 2px #000) drop-shadow(0 0 6px rgba(170,80,255,.9)); }
+.stk-shard { z-index: 61; background: linear-gradient(135deg, rgba(255,255,255,.95), rgba(220,200,255,.6) 50%, rgba(255,255,255,.85)); }
+.stk-line3.r { right: -20px; background: linear-gradient(270deg, rgba(255,40,40,0), #ff2a2a 30%, #ff8a80 85%, #fff); }
+.stk-big-burst { position: absolute; left: 50%; top: 50%; width: 180%; aspect-ratio: 1; margin-left: -90%; margin-top: -90%; border-radius: 50%; z-index: -1; opacity: 0;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(255,226,120,.75) 25%, rgba(255,190,60,.35) 45%, rgba(255,190,60,0) 70%); }
+/* 6連（黒×金）の飾り */
+.stk-ember.g { background: radial-gradient(circle, #fff 0%, #fff2b0 30%, #ffc928 65%, rgba(200,140,0,0) 100%); box-shadow: 0 0 10px 3px rgba(255,200,40,.85); }
+.stk-whiteout.gold { background: #fff1c2; }
+.stk-flash6 { left: 960px; top: 540px; width: 1800px; height: 1800px; margin: -900px 0 0 -900px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, rgba(255,240,180,.95) 12%, rgba(255,200,40,.6) 30%, rgba(200,140,0,0) 60%); }
+.stk-spot6 { left: 560px; top: 0; width: 800px; height: 1080px; transform-origin: 50% 0;
+  background: radial-gradient(ellipse 50% 22% at 50% 92%, rgba(255,240,190,.55), rgba(255,240,190,0) 100%), linear-gradient(180deg, rgba(255,245,210,.55), rgba(255,235,170,.18) 85%, rgba(255,235,170,0));
+  clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }
+.stk-crown6 { left: 810px; top: 410px; width: 300px; height: 210px; z-index: 61; filter: drop-shadow(0 0 18px rgba(255,210,60,.9)) drop-shadow(0 6px 4px rgba(0,0,0,.5)); }
+.stk-twinkle6 { width: 120px; height: 120px; margin: -60px 0 0 -60px; z-index: 62;
+  background: radial-gradient(circle, #fff 0%, rgba(255,255,255,0) 12%), conic-gradient(from 0deg, transparent 0 40deg, #fff 45deg, transparent 50deg 130deg, #fff 135deg, transparent 140deg 220deg, #fff 225deg, transparent 230deg 310deg, #fff 315deg, transparent 320deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 70%); mask-image: radial-gradient(circle, #000 0%, transparent 70%); }
+.stk-door6 { left: 600px; top: 170px; width: 720px; height: 740px; z-index: 59; }
+.stk-door6 i { position: absolute; top: 0; width: 360px; height: 740px; box-sizing: border-box;
+  background: linear-gradient(180deg, #1c1608, #050402 40%, #14100a); border: 6px solid #d4a52a; box-shadow: inset 0 0 0 14px #050402, inset 0 0 0 18px #8a6a14, 0 0 30px rgba(255,200,40,.35); }
+.stk-door6 i.l { left: 0; transform-origin: 0 50%; border-radius: 24px 0 0 0; }
+.stk-door6 i.r { right: 0; transform-origin: 100% 50%; border-radius: 0 24px 0 0; }
+.stk-door6 i::after { content: ""; position: absolute; top: 340px; width: 18px; height: 60px; border-radius: 9px; background: linear-gradient(#fff2b0, #c9971f); }
+.stk-door6 i.l::after { right: 26px; } .stk-door6 i.r::after { left: 26px; }
+.stk-gap6 { left: 952px; top: 170px; width: 16px; height: 740px; z-index: 60; transform-origin: 50% 50%;
+  background: linear-gradient(90deg, rgba(255,220,90,0), #fff6cf 40%, #fff 50%, #fff6cf 60%, rgba(255,220,90,0)); box-shadow: 0 0 40px 18px rgba(255,205,60,.85); }
+.stk-core6 { left: 840px; top: 420px; width: 240px; height: 240px; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #fff3b8 25%, #ffc928 55%, rgba(200,140,0,0) 72%); box-shadow: 0 0 80px 30px rgba(255,200,40,.6); }
+.stk-shock6 { left: 960px; top: 540px; width: 2200px; height: 2200px; margin: -1100px 0 0 -1100px; border-radius: 50%; z-index: 61;
+  border: 26px solid rgba(255,225,120,.9); box-shadow: 0 0 40px 10px rgba(255,200,40,.7), inset 0 0 40px 10px rgba(255,200,40,.6); box-sizing: border-box; }
+.stk-digit6 { top: 430px; width: 180px; height: 220px; z-index: 61; text-align: center; font: 900 200px/220px "Arial Black", "Helvetica Neue", Arial, sans-serif;
+  color: #ffd54a; background: linear-gradient(180deg, #fffbe0 0%, #ffd23f 45%, #b8860b 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 3px #5a3d00) drop-shadow(0 0 16px rgba(255,200,40,.85)); }
+.stk-ember.shell { width: 14px; height: 14px; margin: -7px 0 0 -7px; box-shadow: 0 0 14px 5px rgba(255,200,40,.9), 0 40px 18px -4px rgba(255,200,40,.35); }
+.stk-pop6 { width: 520px; height: 520px; margin: -260px 0 0 -260px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, rgba(255,235,160,.8) 15%, rgba(255,200,40,.3) 35%, rgba(255,200,40,0) 60%); }
+.stk-cons6 { left: 0; top: 0; width: 1920px; height: 1080px; z-index: 61; transform-origin: 960px 540px; }
+.stk-cons6 polyline { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.stk-cons6 .g { stroke: rgba(255,200,40,.6); stroke-width: 14; filter: blur(6px); }
+.stk-cons6 .c { stroke: #fff3c0; stroke-width: 3; }
+.stk-star6 { position: absolute; width: 90px; height: 90px; margin: -45px 0 0 -45px;
+  background: radial-gradient(circle, #fff 0%, #fff3b8 10%, rgba(255,200,40,.6) 22%, rgba(255,200,40,0) 45%), conic-gradient(from 0deg, transparent 0 40deg, #fff6d0 45deg, transparent 50deg 130deg, #fff6d0 135deg, transparent 140deg 220deg, #fff6d0 225deg, transparent 230deg 310deg, #fff6d0 315deg, transparent 320deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 70%); mask-image: radial-gradient(circle, #000 0%, transparent 70%); }
+.stk-brush6 { left: 0; top: 0; width: 1920px; height: 1080px; z-index: 61; transform-origin: 960px 500px; }
+.stk-brush6 path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.stk-brush6 .g { stroke: rgba(255,190,30,.55); stroke-width: 96; filter: blur(14px); }
+.stk-brush6 .c { stroke: #ffd23f; stroke-width: 58; filter: drop-shadow(0 0 2px #5a3d00); }
+/* 消える＝ワイプの中だけ（ワイプの上の切り抜き層・中は 1920×1080 の仮の画面を縮めたもの） */
+.stk-local { position: absolute; overflow: hidden; z-index: 60; pointer-events: none; }
+.stk-local-in { position: absolute; left: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.stk-local .stk-dim, .stk-local .stk-whiteout { top: -1080px; height: 3240px; }
+/* 消える（段階ごと）の飾り */
+.stk-puff { border-radius: 50%; z-index: 61; filter: blur(6px); }
+.stk-puff.air { background: radial-gradient(circle, rgba(255,255,255,.95), rgba(235,240,255,.5) 55%, rgba(255,255,255,0) 72%); }
+.stk-puff.smoke { background: radial-gradient(circle, rgba(120,120,120,.9), rgba(80,80,80,.5) 55%, rgba(60,60,60,0) 72%); filter: blur(10px); }
+.stk-stamp { left: 1020px; top: 420px; width: 340px; height: 150px; z-index: 62; box-sizing: border-box; border: 10px solid #e53935; border-radius: 22px; color: #e53935; background: rgba(255,255,255,.88);
+  font: 900 92px/130px "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; text-align: center; letter-spacing: 2px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.stk-hanko { left: 800px; top: 380px; width: 320px; height: 320px; z-index: 62; box-sizing: border-box; border: 16px solid #d32f2f; border-radius: 28px; color: #d32f2f; background: rgba(255,248,240,.92);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: "Hiragino Mincho ProN", "Yu Mincho", "MS Mincho", serif; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.stk-hanko b { font-size: 120px; line-height: 1; font-weight: 900; } .stk-hanko i { font-style: normal; font-size: 84px; line-height: 1.1; font-weight: 900; }
+.stk-shard.p4 { background: linear-gradient(135deg, #fff, #e0b3ff 40%, #8e24aa 100%); box-shadow: 0 0 12px rgba(170,80,255,.8); }
+.stk-sand { z-index: 61; background: #b0b0b0; border-radius: 1px; }
+.stk-tvdot { left: 950px; top: 530px; width: 20px; height: 20px; border-radius: 50%; z-index: 61; background: #fff; box-shadow: 0 0 20px 8px rgba(255,255,255,.8); }
+.stk-result { left: 510px; top: 360px; width: 900px; height: 360px; z-index: 62; box-sizing: border-box; border-radius: 36px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif; text-align: center; }
+.stk-result b { font-size: 150px; line-height: 1.05; font-weight: 900; } .stk-result i { font-style: normal; font-size: 64px; line-height: 1.3; font-weight: 800; }
+.stk-result.r4 { background: linear-gradient(160deg, #3b0a63, #1a0530); border: 10px solid #b05cff; color: #fff; box-shadow: 0 0 50px 10px rgba(170,80,255,.6); }
+.stk-result.r4 b { color: #e9c8ff; text-shadow: 0 0 18px rgba(200,120,255,.9); }
+.stk-result.r5 { background: rgba(20,20,40,.92); border: 12px solid transparent; color: #fff;
+  background-clip: padding-box; box-shadow: 0 0 0 12px #fff2, 0 0 60px 14px rgba(255,255,255,.35); outline: 12px solid; outline-color: #ff3b3b; animation: stkR5 1.2s linear infinite; }
+@keyframes stkR5 { 0% { outline-color: #ff3b3b; } 20% { outline-color: #ff9f1a; } 40% { outline-color: #3ddc6a; } 60% { outline-color: #35b8ff; } 80% { outline-color: #c25bff; } 100% { outline-color: #ff3b3b; } }
+.stk-result.r5 b { background: linear-gradient(90deg, #ff3b3b, #ff9f1a, #ffe14d, #3ddc6a, #35b8ff, #c25bff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.stk-result.r6 { background: linear-gradient(180deg, #1c1608, #050402 50%, #14100a); border: 8px solid #d4a52a; color: #fff3c0; box-shadow: inset 0 0 0 14px #050402, inset 0 0 0 18px #8a6a14, 0 0 60px 12px rgba(255,200,40,.45); }
+.stk-result.r6 b { background: linear-gradient(180deg, #fffbe0 0%, #ffd23f 50%, #b8860b 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 0 10px rgba(255,200,40,.7)); }
+.stk-balloon5 { position: absolute; left: 50%; bottom: 100%; margin-bottom: 9%; border-radius: 50% 50% 48% 48% / 55% 55% 45% 45%; transform-origin: 50% 100%;
+  background: radial-gradient(circle at 35% 30%, rgba(255,255,255,.85) 0 8%, rgba(255,255,255,0) 20%), linear-gradient(180deg, #ff3b3b, #ff9f1a 18%, #ffe14d 34%, #3ddc6a 50%, #35b8ff 66%, #5a6bff 82%, #c25bff); box-shadow: 0 0 6px rgba(0,0,0,.3); }
+.stk-balloon5::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 60%; background: rgba(255,255,255,.85); }
+.stk-pile6 { left: 760px; top: 860px; width: 400px; height: 90px; z-index: 59; transform-origin: 50% 100%; border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: radial-gradient(ellipse at 50% 100%, #fff2b0 0%, #ffc928 45%, #b8860b 100%); box-shadow: 0 0 30px 8px rgba(255,200,40,.5); }
+.stk-digit6.big { top: 290px; width: 300px; height: 500px; font-size: 460px; line-height: 500px; }
+
 @keyframes stk6Frame {
   0%   { box-shadow: inset 0 0 0 6px #ff5252, inset 0 0 40px 12px rgba(255,82,82,.6); }
   25%  { box-shadow: inset 0 0 0 7px #ffe14d, inset 0 0 50px 16px rgba(255,225,77,.7); }
