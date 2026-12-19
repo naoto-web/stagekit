@@ -4878,3 +4878,25 @@ html.hb70[data-slface="3"] .sl-kachi .slrot-lab::after { animation-name: hb70b3;
 html.hb70[data-slface="4"] .sl-kachi .slrot-lab::after { animation-name: hb70b4; }
 html.hb70[data-slface="5"] .sl-kachi .slrot-lab::after { animation-name: hb70b5; }
 @keyframes hb70b0 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b1 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b2 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b3 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b4 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b5 { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* #67 大きい変動の差の出し方（12/19 Naoto・&od67=0 で旧） */
+/* 出ている時間（JS が --odms＝ふつう・--odbigms＝大きい を入れる） */
+html.od67 .odn.od-up, html.od67 .odn.od-down, html.od67 .odn.od-up::after, html.od67 .odn.od-down::after { animation-duration: var(--odms, 3s); }
+html.od67 .odn.od-up.od-big, html.od67 .odn.od-down.od-big, html.od67 .odn.od-up.od-big::after, html.od67 .odn.od-down.od-big::after { animation-duration: var(--odbigms, 5s); }
+/* 人気順の表＝右すぐ横（ふつうの変動の▲▼も・大きい変動は▲▼なしで「+3.8」だけ） */
+html.od67 .odn.rk-num.od-up::after, html.od67 .odn.rk-num.od-down::after { left: 100%; margin-left: .12em; transform: translate(0, -50%); animation-name: od67Up; }
+html.od67 .odn.rk-num.od-down::after { animation-name: od67Down; }
+html.od67 .odn.rk-num.od-up.od-big::after, html.od67 .odn.rk-num.od-down.od-big::after { content: attr(data-dv); font-size: var(--oddvfs, 1em); }
+html.od67 .odn.rk-num.od-up.od-big.od-dvnar::after { content: "▲"; font-size: .65em; }
+html.od67 .odn.rk-num.od-down.od-big.od-dvnar::after { content: "▼"; font-size: .65em; }
+@keyframes od67Up   { 0% { opacity: 1; transform: translate(0, -50%); } 70% { opacity: 1; transform: translate(0, -70%); } 100% { opacity: 0; transform: translate(0, -110%); } }
+@keyframes od67Down { 0% { opacity: 1; transform: translate(0, -50%); } 70% { opacity: 1; transform: translate(0, -30%); } 100% { opacity: 0; transform: translate(0, 10%); } }
+/* 予想欄＝同じ場所で入れ替え（数字の字を30〜70%だけ消して、そこへ差を出す） */
+html.od67 body.odhold .odn:not(.rk-num).od-big { animation: od67Hide var(--odbigms, 5s) linear var(--odd, 0ms); }
+html.od67 body.odhold .odn:not(.rk-num).od-big.od-nup { animation: odNumUp var(--odh, 1500ms) ease-out var(--odnd, 0ms), od67Hide var(--odbigms, 5s) linear var(--odd, 0ms); }
+html.od67 body.odhold .odn:not(.rk-num).od-big.od-ndown { animation: odNumDown var(--odh, 1500ms) ease-out var(--odnd, 0ms), od67Hide var(--odbigms, 5s) linear var(--odd, 0ms); }
+html.od67.odcol body.odhold .odn:not(.rk-num).od-big.od-nup { animation: odNumDown var(--odh, 1500ms) ease-out var(--odnd, 0ms), od67Hide var(--odbigms, 5s) linear var(--odd, 0ms); }
+html.od67.odcol body.odhold .odn:not(.rk-num).od-big.od-ndown { animation: odNumUp var(--odh, 1500ms) ease-out var(--odnd, 0ms), od67Hide var(--odbigms, 5s) linear var(--odd, 0ms); }
+@keyframes od67Hide { 0%, 27% { -webkit-text-fill-color: currentColor; } 30%, 70% { -webkit-text-fill-color: transparent; } 73%, 100% { -webkit-text-fill-color: currentColor; } }
+html.od67 .odn:not(.rk-num).od-up.od-big::after, html.od67 .odn:not(.rk-num).od-down.od-big::after { content: attr(data-dv); font-size: .95em; animation-name: od67Swap; }
+@keyframes od67Swap { 0%, 27% { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--dvs, 1) * .85)); } 32%, 68% { opacity: 1; transform: translate(-50%, -50%) scale(var(--dvs, 1)); } 73%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(var(--dvs, 1)); } }

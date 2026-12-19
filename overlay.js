@@ -2347,6 +2347,36 @@
       b.appendChild(sw);
     });
   }
+  /* #67 大きい変動の差の出し方（12/19 Naoto・&od67=0 で旧） */
+  var OD67 = params.get("od67") !== "0";
+  var OD67FS = Math.min(1.2, Math.max(.5, +params.get("oddvfs") || 1)); // 12/19 Naoto「表の差の字をもっと大きく」＝.65→1.0（.85 と見比べて1.0に決定）
+  if (OD67) {
+    document.documentElement.classList.add("od67");
+    // 出ている時間（ふつう5秒・大きい8秒）。CSS の長さも同じ値（--odms／--odbigms）
+    OD_MOVE_MS = Math.max(1000, (+params.get("odsec") || 5) * 1000);
+    OD_BIG_MS = Math.max(1000, (+params.get("odbigsec") || 8) * 1000);
+    document.documentElement.style.setProperty("--odms", OD_MOVE_MS + "ms");
+    document.documentElement.style.setProperty("--odbigms", OD_BIG_MS + "ms");
+    document.documentElement.style.setProperty("--oddvfs", OD67FS + "em"); // 表の差の字の大きさ（数字の何倍か）
+  }
+  var od67Cv = null;
+  function od67Fit(e) {
+    try {
+      if (!od67Cv) od67Cv = document.createElement("canvas").getContext("2d");
+      var cs = getComputedStyle(e), fs0 = parseFloat(cs.fontSize) || 16, r = e.getBoundingClientRect(), dv = e.getAttribute("data-dv") || "";
+      if (!r.width) return;
+      if (e.classList.contains("rk-num")) { // 表＝右に出す。はみ出しを切る枠の右端まで入らなければ▲▼だけ
+        od67Cv.font = "900 " + (fs0 * OD67FS) + "px " + cs.fontFamily;
+        var need = od67Cv.measureText(dv).width + fs0 * .12, clip = window.innerWidth;
+        for (var a = e.parentElement; a && a !== document.body; a = a.parentElement) { var s = getComputedStyle(a); if (s.overflowX !== "visible") clip = Math.min(clip, a.getBoundingClientRect().right); }
+        e.classList.toggle("od-dvnar", r.right + need > clip);
+      } else { // 予想欄＝同じ場所で入れ替え。差が数字より長ければ縮める
+        od67Cv.font = cs.fontWeight + " " + (fs0 * .95) + "px " + cs.fontFamily;
+        var wl = od67Cv.measureText(dv).width;
+        e.style.setProperty("--dvs", wl > 0 ? Math.min(1, r.width / wl).toFixed(3) : "1");
+      }
+    } catch (err) {}
+  }
   /* #52（11/28 Naoto）オッズの色分け＝人気順の表・買目の倍率は10倍未満 赤／100倍以上 青（合成は付けない・金色が勝つ）＋上下の演出は上昇 青・下落 赤に。&odcol=0 で旧 */
   var ODCOL = params.get("odcol") !== "0";
   if (ODCOL) document.documentElement.classList.add("odcol");
@@ -2381,7 +2411,7 @@
       var mv = odMove[id];
       if (mv && now - mv.at < (mv.big ? OD_BIG_MS : OD_MOVE_MS)) {
         e.classList.add(mv.dir === "up" ? "od-up" : "od-down");
-        if (mv.big) { e.classList.add("od-big"); e.setAttribute("data-dv", mv.dv); }
+        if (mv.big) { e.classList.add("od-big"); e.setAttribute("data-dv", mv.dv); if (OD67) od67Fit(e); } // #67
         e.style.setProperty("--odd", -(now - mv.at) + "ms");
         if (ODHOLD && mv.fromText != null && now >= mv.switchAt) odNumColor(e, mv, now); // 描き直しても色の続きを出す
       }
