@@ -5134,6 +5134,10 @@
       if (m.textContent !== msg) m.textContent = msg;
     }
   }
+  /* #69 勝ち上がり条件の書き方 */
+  var KC69 = params.get("kc69") !== "0";
+  if (KC69) document.documentElement.classList.add("kc69");
+  function kc69w(w) { return KC69 ? w.replace(/(\d)着(\d+)名/g, "$1着から$2名") : w; }
   function slKachi(el, race) {
     var box = el.previousElementSibling;
     if (!box || !box.classList.contains("sl-kachi")) box = null;
@@ -5154,15 +5158,19 @@
       // 12/5 Naoto決定＝札はいつも1行。①いちばん下の行き先は出さない（残り全員なので逆算できる）②残りが1行に入ればそのまま ③入らなければいちばん上の札だけ。行き先が1つ（全員）のときはそのまま出す
       var ps = arr || kachiParts(t);
       if (ps.length > 1) ps = ps.slice(0, -1);
-      var chip = function (p) { return '<span class="kc-c">' + (p.who ? '<span class="kc-w">' + esc(p.who).replace(/・/g, '<i class="kc-d">・</i>') + "</span>" : "") + '<b class="kc-to">' + esc(p.to) + "</b></span>"; };
+      var chip = function (p) { return '<span class="kc-c">' + (p.who ? '<span class="kc-w">' + esc(kc69w(p.who)).replace(/・/g, '<i class="kc-d">' + (KC69 ? "＋" : "・") + '</i>') + "</span>" : "") + '<b class="kc-to">' + esc(p.to) + "</b></span>"; };
       if (params.get("kcd") != null) box.style.setProperty("--kcd", (parseFloat(params.get("kcd")) || 0) + "px"); // 見比べ用：&kcd=0〜（「・」の左右の余白px・既定3）
       html = ps.map(chip).join("");
       box.className = "sl-kachi kc-chip";
       var key = html + "|" + box.clientWidth; // 幅が変わったら測り直す（非表示のあいだは幅0）
       if (box._key === key) return;
-      box._key = key; box.innerHTML = html;
+      box._key = key; if (KC69) box.style.fontSize = ""; box.innerHTML = html;
       var kc = box.children;
       if (kc.length > 1 && kc[kc.length - 1].offsetTop > kc[0].offsetTop + 2) box.innerHTML = chip(ps[0]);
+      if (KC69 && box.firstElementChild) { // #69 行き先が切れないように
+        var cs69 = getComputedStyle(box), av69 = box.clientWidth - parseFloat(cs69.paddingLeft) - parseFloat(cs69.paddingRight);
+        for (var f69 = parseFloat(cs69.fontSize); f69 > 13 && box.firstElementChild.offsetWidth > av69 + 0.5; f69--) box.style.fontSize = (f69 - 1) + "px";
+      }
       return;
     } else if (SLKC === "2") {
       var cs = t.split("、"), best = 1, bd = 1e9;

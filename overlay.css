@@ -4900,3 +4900,14 @@ html.od67.odcol body.odhold .odn:not(.rk-num).od-big.od-ndown { animation: odNum
 @keyframes od67Hide { 0%, 27% { -webkit-text-fill-color: currentColor; } 30%, 70% { -webkit-text-fill-color: transparent; } 73%, 100% { -webkit-text-fill-color: currentColor; } }
 html.od67 .odn:not(.rk-num).od-up.od-big::after, html.od67 .odn:not(.rk-num).od-down.od-big::after { content: attr(data-dv); font-size: .95em; animation-name: od67Swap; }
 @keyframes od67Swap { 0%, 27% { opacity: 0; transform: translate(-50%, -50%) scale(calc(var(--dvs, 1) * .85)); } 32%, 68% { opacity: 1; transform: translate(-50%, -50%) scale(var(--dvs, 1)); } 73%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(var(--dvs, 1)); } }
+
+/* #69 勝ち上がり条件の書き方 */（12/20 Naoto・#69・&kc69=0 で今の形）
+html.kc69 .sl-kachi.kc-chip { font-size: 18px; }
+html.kc69 .sl-kachi .kc-c { border: 2px solid #14204a; background: #fff; color: #14204a; }
+html.kc69 .sl-kachi .kc-w { font-weight: 700; }
+html.kc69 .sl-kachi .kc-to { background: #fff; color: #14204a; font-weight: 700; border-left: 2px solid currentColor; padding: 0 6px; }
+html.kc69 .sl-kachi .kc-c:first-child { border-color: #c81e1e; }
+html.kc69 .sl-kachi .kc-c:first-child .kc-to { background: #fff; color: #c81e1e; }
+html.kc69.slrot .sl-kachi { padding-right: 142px; }
+html.kc69 .sl-kachi .slrot-lab { width: 132px; height: 30px; margin-top: -15px; }
+html.kc69 .sl-kachi .slrot-lab .rl { font-size: 20px; line-height: 24px; }
