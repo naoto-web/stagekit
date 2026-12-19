@@ -2571,6 +2571,7 @@
   /** 右下の固定枠（②③＝band-meta／①の1場表示＝tband-meta）に 合計・合成・投資 を入れる。合成が無いときは従来の1行テキスト */
   function fillBandMeta(bMeta, rc, key) {
     if (!bMeta) return;
+    by65MetaTag(bMeta, rc, key);
     var rpm = rc && key ? window.Derive.resolvePred(state, key, rc.id) : null;
     var st = rpm ? synthText(key, rpm) : ""; // 合成オッズ（§13）＝投資の上・右寄せ
     var has = !!(rpm && (rpm.points || rpm.invest > 0));
@@ -2663,7 +2664,8 @@
   var TRAIL_SEP_RE = /[\-－ー=＝→>＞]\s*$/;
   function isTypingLine(l) { return !l.ok && !l.cut && TYPING_RE.test(l.raw || "") && /[0-9０-９]/.test(l.raw || ""); }
   /* noOdds=true＝倍率・合成を出さない（②のNEXT枠＝182pxに入らない・9/25 Naoto） */
-  function raceBuyHtml(rc, k, small, noMeta, keepAll, noOdds) {
+  function raceBuyHtml(rc, k, small, noMeta, keepAll, noOdds) { return by65Tag(raceBuyHtml0(rc, k, small, noMeta, keepAll, noOdds), rc, k); }
+  function raceBuyHtml0(rc, k, small, noMeta, keepAll, noOdds) {
     var rp = rc && k ? window.Derive.resolvePred(state, k, rc.id) : null;
     // 表示する行＝成立した買目＋書きかけ（チップで描く）。メモ＝それ以外の不成立行（書きかけは除く）
     var okLines = rp ? rp.parsed.lines.filter(function (l) { return (l.ok && !l.allDup) || isTypingLine(l); }) : [];
@@ -4380,7 +4382,164 @@
     return !!(p && p.entry.isNote);
   }
 
+
+  /* #65（12/20 Naoto「ウザくならなすぎる程度」）買目を入れた・直したときに控えめに動かす＝①トーク（tband-）・③展開（kband-）だけ。
+     ・描き直しのたびに state の予想を前回と見比べる（文字が変わった人×レースだけ行を読み直す）
+     ・新しく出た行＝「入れた」の動き／前からあった行が変わった＝「直した」の動き（入れたより弱い）／投資額が変わった＝合計欄に「直した」（初めて入れたときは「入れた」）
+     ・コンソールは1文字ごとに配信画面へ出す＝最後に打ってから2.5秒以内の変化は「打っている途中」として動かさない（何度も動かない）
+     ・描き直しで要素が作り直されても、始まった時刻から負の遅れで続きを流す（途中から始め直さない）
+     ・行の大きさは fitPredLines が transform で合わせている＝動きは translate／opacity／filter だけ（transform を触らない）
+     &by65=0 で旧。見本＝入れたとき &by65=a|b|c|d ／ 直したとき &by65f=a|b|c */
+  var BY65 = params.get("by65") !== "0";
+  var BY65IN = /^[abcd]$/.test(params.get("by65") || "") ? params.get("by65") : "a";
+  // 直したとき n＝行には何も付けない（chip なら打ち足した札だけふわっと）・金額は新しい金額がふわっと（12/20 Naoto「2a〜2c は全部びみょう」）
+  var BY65FX = /^[abcn]$/.test(params.get("by65f") || "") ? params.get("by65f") : "n"; // ✅12/20 Naoto決定＝n
+  var BY65_W = 2500; // 打っている途中とみなす間（ms）
+  /* 入れたときの「いつ動かすか」（12/20 Naoto「1と2両方みたい」）＝&by65u=
+     line（既定）＝行が出た瞬間（1文字目）に行ごと／chip＝足された札（車番・−）を1つずつ／
+     ok＝書きかけはそのまま・買目が成立した瞬間に行が少し浮いて戻る／okdim＝書きかけは薄く・成立した瞬間にふわっと濃くなる */
+  var BY65U = /^(line|chip|ok|okdim)$/.test(params.get("by65u") || "") ? params.get("by65u") : "chip"; // ✅12/20 Naoto決定＝chip（4 1文字ずつふわっと）
+  var BY65OK = BY65U === "ok" || BY65U === "okdim";
+  var BY65_D = { "in": BY65OK ? 650 : { a: 500, b: 420, c: 900, d: 1000 }[BY65IN], fix: { a: 700, b: 380, c: 1000, n: 380 }[BY65FX], chip: 380 };
+  if (BY65) { document.documentElement.classList.add("by65-in-" + BY65IN, "by65-fx-" + BY65FX, "by65-u-" + BY65U); }
+  var by65Raw = null, by65Mem = {}, by65Marks = {}, by65Wip = {}, by65Chip = {}, by65Loop = false, by65T0 = Date.now();
+  function by65Sig(e) { return [e.text || "", e.investInput || 0, e.oreTachi || "", e.defaultType || "", e.isNote ? 1 : 0].join("\u0001"); }
+  function by65Read(k, id) {
+    var rp = window.Derive.resolvePred(state, k, id);
+    if (!rp) return { lines: [], oks: [], ore: "", inv: 0 };
+    var ls = rp.parsed.lines.filter(function (l) { return (l.ok && !l.allDup) || isTypingLine(l); });
+    return {
+      lines: ls.map(function (l) { return String(l.raw).trim(); }), oks: ls.map(function (l) { return !!l.ok; }),
+      ore: String(rp.entry.oreTachi || "").trim(), inv: rp.invest || 0
+    };
+  }
+  function by65Fresh(rk, cur, now) { // 最初の1回＝今の姿を覚えるだけ（動かさない）
+    by65Mem[rk] = { lines: cur.lines.map(function (s, j) { return { s: s, ok: cur.oks[j], edit: 0, mk: null, isNew: false, fired: true, born: 0 }; }), ore: cur.ore, oreEdit: 0, oreMk: null, inv: cur.inv, invEdit: 0, invMk: null };
+  }
+  function by65Diff(rk, cur, now) {
+    var p = by65Mem[rk] || { lines: [], ore: "", oreEdit: 0, oreMk: null, inv: 0, invEdit: 0, invMk: null };
+    var used = p.lines.map(function () { return false; }), out = cur.lines.map(function () { return null; });
+    cur.lines.forEach(function (s, j) { // ①同じ文字の行はそのまま
+      for (var i = 0; i < p.lines.length; i++) if (!used[i] && p.lines[i].s === s) { used[i] = true; out[j] = p.lines[i]; return; }
+    });
+    var restP = []; p.lines.forEach(function (o, i) { if (!used[i]) restP.push(o); });
+    cur.lines.forEach(function (s, j) { // ②残りは前から順に組にする＝変わった行／組の相手が無い＝新しい行
+      if (out[j]) return;
+      var o = restP.shift(), ok = cur.oks[j];
+      if (!o) { // 新しい行
+        var fire = BY65U === "line" || (BY65OK && ok);
+        out[j] = { s: s, ok: ok, edit: now, isNew: true, fired: fire || BY65U === "chip", born: now, mk: fire ? { kind: "in", at: now } : null };
+        return;
+      }
+      var n1 = { s: s, ok: ok, edit: now, isNew: o.isNew, fired: o.fired, born: o.born, mk: o.mk };
+      if (o.isNew && !o.fired) { // ok／okdim＝入れている途中の行が初めて成立した瞬間（間が空いても「入れている途中」のまま）
+        if (ok) { n1.fired = true; n1.mk = { kind: "in", at: now }; }
+      } else if (!(o.edit && now - o.edit < BY65_W)) {
+        n1.mk = BY65FX === "n" ? null : { kind: "fix", at: now }; n1.isNew = false; // 前からあった行を直した
+      }
+      out[j] = n1;
+    });
+    out.forEach(function (o, j) { if (o.ok !== cur.oks[j]) o.ok = cur.oks[j]; });
+    var n = { lines: out, ore: cur.ore, oreEdit: p.oreEdit, oreMk: p.oreMk, inv: cur.inv, invEdit: p.invEdit, invMk: p.invMk };
+    if (cur.ore !== p.ore && cur.ore) {
+      n.oreMk = p.oreEdit && now - p.oreEdit < BY65_W ? p.oreMk : { kind: p.ore ? "fix" : "in", at: now };
+      n.oreEdit = now;
+    }
+    if (cur.inv !== p.inv && cur.inv > 0) {
+      n.invMk = p.invEdit && now - p.invEdit < BY65_W ? p.invMk : { kind: p.inv > 0 ? "fix" : "in", at: now };
+      n.invEdit = now;
+    }
+    by65Mem[rk] = n;
+  }
+  function by65Scan() {
+    if (!BY65 || !state || !state.preds) return;
+    // 開いた直後（起動時の仮の state→本物が届く）は覚えるだけ＝ページを開いたとたんに全部の行が動かない
+    var now = Date.now(), raw = {}, first = by65Raw === null || now - by65T0 < 3000;
+    Object.keys(state.preds).forEach(function (k) {
+      var br = (state.preds[k] || {}).byRacer || {};
+      Object.keys(br).forEach(function (id) { raw[id + "|" + k] = by65Sig(br[id] || {}); });
+    });
+    Object.keys(raw).forEach(function (rk) {
+      if (!first && by65Raw[rk] === raw[rk]) return;
+      var i = rk.indexOf("|"), cur = by65Read(rk.slice(i + 1), rk.slice(0, i));
+      if (first) by65Fresh(rk, cur, now); else by65Diff(rk, cur, now);
+    });
+    by65Raw = raw;
+    by65Marks = {}; by65Wip = {};
+    Object.keys(by65Mem).forEach(function (rk) {
+      var m = by65Mem[rk];
+      m.lines.forEach(function (o, j) {
+        if (o.mk && now - o.mk.at < BY65_D[o.mk.kind]) by65Marks[rk + "|" + j] = o.mk;
+        if (BY65U === "okdim" && !o.ok) by65Wip[rk + "|" + j] = 1; // 書きかけ＝薄く
+        if (BY65U === "chip" && o.isNew && now - o.born < 800) by65Wip[rk + "|" + j] = 2; // 出たばかりの行＝札を全部「新しい」と数える
+      });
+      if (m.oreMk && now - m.oreMk.at < BY65_D[m.oreMk.kind]) by65Marks[rk + "|o"] = m.oreMk;
+      if (m.invMk && now - m.invMk.at < BY65_D[m.invMk.kind]) by65Marks[rk + "|m"] = m.invMk;
+    });
+  }
+  function by65Tag(h, rc, k) {
+    if (!BY65 || !rc || !k || !h) return h;
+    var pre = esc(rc.id + "|" + k + "|"), i = 0;
+    return h.replace(/<div class="(pred-line|ore-row|buy-meta bm-total)/g, function (m, c) {
+      var id = c === "ore-row" ? "o" : c.indexOf("buy-meta") === 0 ? "m" : String(i++);
+      return '<div data-b65="' + pre + id + '" class="' + c;
+    });
+  }
+  function by65MetaTag(el, rc, key) {
+    if (BY65 && rc && key && /^(tband|kband)-meta-/.test(el.id || "")) el.setAttribute("data-b65", rc.id + "|" + key + "|m");
+    else el.removeAttribute("data-b65");
+  }
+  // chip＝札（車番・−・全・BOX）を前回の並びと比べ、後ろに足された札だけ1つずつふわっと。出たばかりの行は札を全部「新しい」と数える
+  var BY65_TOK = /(^|\s)(car|pl-sep|pl-all|pl-box|pl-type|pl-txt)(\s|$)/;
+  function by65ChipApply(el, attr, now) {
+    var box = el.querySelector(".pl-chips") || el, live = false;
+    var toks = Array.prototype.filter.call(box.children, function (t) { return BY65_TOK.test(t.className || ""); });
+    var keys = toks.map(function (t) { return t.className.split(" ")[0] + t.textContent; });
+    var rec = by65Chip[attr];
+    if (!rec) {
+      var j = +attr.slice(attr.lastIndexOf("|") + 1), m = by65Mem[attr.slice(0, attr.lastIndexOf("|"))];
+      var it = m && m.lines[j], born = by65Wip[attr] === 2 && it ? it.born : 0;
+      rec = by65Chip[attr] = { keys: keys, times: keys.map(function () { return born; }) };
+    } else if (rec.keys.join("\u0001") !== keys.join("\u0001")) {
+      var p = 0; while (p < keys.length && p < rec.keys.length && keys[p] === rec.keys[p]) p++;
+      rec.times = rec.times.slice(0, p).concat(keys.slice(p).map(function () { return now; }));
+      rec.keys = keys;
+    }
+    toks.forEach(function (t, i) {
+      var at = rec.times[i];
+      if (!at || now - at >= BY65_D.chip) { if (t.__b65at) { t.classList.remove("by65-chip"); t.__b65at = 0; } return; }
+      live = true;
+      if (t.__b65at === at) return;
+      t.style.animationDelay = -(now - at) + "ms";
+      t.classList.add("by65-chip");
+      t.__b65at = at;
+    });
+    return live;
+  }
+  function by65Apply() {
+    if (!BY65) return;
+    var now = Date.now(), live = false;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-b65]"), function (el) {
+      var host = /^(tband|kband)-/.test(el.id || "") ? el : el.closest('[id^="tband-pred-"],[id^="kband-pred-"]');
+      if (!host) return;
+      var attr = el.getAttribute("data-b65");
+      if (BY65U === "okdim") el.classList.toggle("by65-wip", by65Wip[attr] === 1);
+      if (BY65U === "chip" && /\|\d+$/.test(attr) && by65ChipApply(el, attr, now)) live = true;
+      var mk = by65Marks[attr];
+      var gone = !mk || now - mk.at >= BY65_D[mk.kind];
+      if (gone) { if (el.__b65at) { el.classList.remove("by65-in", "by65-fix"); el.style.animationDelay = ""; el.__b65at = 0; } return; }
+      live = true;
+      if (el.__b65at === mk.at && el.classList.contains("by65-" + mk.kind)) return;
+      el.classList.remove("by65-in", "by65-fix");
+      void el.offsetWidth;
+      el.style.animationDelay = -(now - mk.at) + "ms";
+      el.classList.add("by65-" + mk.kind);
+      el.__b65at = mk.at;
+    });
+    if (live && !by65Loop) { by65Loop = true; setTimeout(function () { by65Loop = false; by65Apply(); }, 150); }
+  }
   function renderPreds() {
+    by65Scan(); // #65
     oddsSeq++; // 買目オッズ（§13）＝この描画で oddsHtml を通ったレースが「今画面に出ている」レース
     var key = currentKey();
     var mainName = state.venues[state.activeVenue] ? state.venues[state.activeVenue].name : "";
@@ -5020,6 +5179,7 @@
     placeNoteFires();
     requestAnimationFrame(placeNoteFires);
     markOdds(); // オッズの上下・最終の演出（§35）＝描き終わった数字を前回と比べる
+    by65Apply(); // #65
   }
 
   /* 🧪燃える枠の光は .note-fire（目印）の上に別の層（.nfire-ov）を重ねて描く（9/25 FB「3場表示で枠がずれる・下枠が無い」）。

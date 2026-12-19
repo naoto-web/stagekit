@@ -28,7 +28,7 @@
 
 (function () {
   "use strict";
-  var AU_BUILD = "20261220-023026";
+  var AU_BUILD = "20261220-030540";
 
   var params;
   try { params = new URLSearchParams(location.search); } catch (e) { return; }

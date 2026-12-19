@@ -5053,3 +5053,36 @@ html.kc69 .sl-kachi .kc-c:first-child .kc-to { background: #fff; color: #c81e1e;
 html.kc69.slrot .sl-kachi { padding-right: 142px; }
 html.kc69 .sl-kachi .slrot-lab { width: 132px; height: 30px; margin-top: -15px; }
 html.kc69 .sl-kachi .slrot-lab .rl { font-size: 20px; line-height: 24px; }
+
+/* #65 買目を入れた・直したときの控えめな動き（①③・&by65=0 で旧）。入れた＝by65-in-a〜d／直した＝by65-fx-a〜c */
+.by65-in, .by65-fix { animation-fill-mode: both; }
+/* 入れた a＝ふわっと（下から少し浮かぶ） */
+html.by65-in-a .by65-in { animation-name: b65inA; animation-duration: .5s; animation-timing-function: ease-out; }
+@keyframes b65inA { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+/* 入れた b＝スッと（左からすべり込む） */
+html.by65-in-b .by65-in { animation-name: b65inB; animation-duration: .42s; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+@keyframes b65inB { from { opacity: 0; translate: -36px 0; } 55% { opacity: 1; } to { opacity: 1; translate: 0 0; } }
+/* 入れた c＝光る（出た瞬間だけ明るく・動かない） */
+html.by65-in-c .by65-in { animation-name: b65inC; animation-duration: .9s; animation-timing-function: ease-out; }
+@keyframes b65inC { 0% { filter: brightness(1.9) drop-shadow(0 0 10px rgba(255,214,64,.95)); } 100% { filter: none; } }
+/* 入れた d＝ふわっと＋うっすら光る */
+html.by65-in-d .by65-in { animation-name: b65inD; animation-duration: 1s; animation-timing-function: ease-out; }
+@keyframes b65inD { 0% { opacity: 0; translate: 0 10px; filter: brightness(1.6) drop-shadow(0 0 8px rgba(255,214,64,.9)); } 40% { opacity: 1; translate: 0 0; } 100% { opacity: 1; translate: 0 0; filter: none; } }
+/* 直した a＝一瞬だけ明るく */
+html.by65-fx-a .by65-fix { animation-name: b65fxA; animation-duration: .7s; animation-timing-function: ease-out; }
+@keyframes b65fxA { 0% { filter: brightness(1.6) drop-shadow(0 0 6px rgba(255,214,64,.8)); } 100% { filter: none; } }
+/* 直した b＝小さくぷるっ（横に1往復） */
+html.by65-fx-b .by65-fix { animation-name: b65fxB; animation-duration: .38s; animation-timing-function: ease-in-out; }
+@keyframes b65fxB { 0% { translate: 0 0; } 25% { translate: -4px 0; } 60% { translate: 4px 0; } 100% { translate: 0 0; } }
+/* 直した c＝下に線がすっと出て消える */
+html.by65-fx-c .by65-fix { animation-name: b65fxC; animation-duration: 1s; animation-timing-function: ease-out; }
+/* いつ動かすか（&by65u）。chip＝札を1つずつ（行ごとの「入れた」は出さない）／ok＝成立で少し浮いて戻る／okdim＝書きかけは薄く・成立でふわっと濃く */
+.by65-chip { animation: b65chip .38s ease-out both; }
+@keyframes b65chip { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+html.by65-u-ok .by65-in { animation-name: b65okUp; animation-duration: .65s; animation-timing-function: ease-out; }
+@keyframes b65okUp { 0% { translate: 0 0; } 35% { translate: 0 -8px; } 100% { translate: 0 0; } }
+html.by65-u-okdim .by65-wip { opacity: .4; }
+html.by65-u-okdim .by65-in { animation-name: b65okDim; animation-duration: .65s; animation-timing-function: ease-out; }
+@keyframes b65okDim { from { opacity: .4; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+html.by65-fx-n .by65-fix { animation-name: b65chip; animation-duration: .38s; animation-timing-function: ease-out; }
+@keyframes b65fxC { 0% { box-shadow: inset 0 -4px 0 rgba(255,214,64,0); } 25% { box-shadow: inset 0 -4px 0 rgba(255,214,64,.95); } 100% { box-shadow: inset 0 -4px 0 rgba(255,214,64,0); } }
