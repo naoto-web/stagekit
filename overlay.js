@@ -5337,6 +5337,9 @@
   /* #51（11/28 Naoto「2文字出して縦表示に・追加は薄い赤・補充は薄い青」）札の文字を2文字の縦書きに（欠場は「欠車」）。&hjv=0 で旧（1文字） */
   var HJV = HJTAG && params.get("hjv") !== "0";
   var HJSIDE = HJV && !HJPRE && params.get("hjside") !== "0"; // 🔄札を名前＋下の段の2行ぶんの右に大きく
+/* #64（12/19 Naoto「赤字がつぶれて見える・枠と字が被る」）①③の札＝白い地に色の枠と字・真ん中そろえ（CSS html.hj64）。&hj64=0 で旧 */
+var HJ64 = HJSIDE && params.get("hj64") !== "0";
+if (HJ64) document.documentElement.classList.add("hj64");
   if (HJV) ABS_TAG = '<span class="abs-tag v2">欠車</span>';
   function hjTag(hj) { var k = String(hj).charAt(0), t = HJV ? (k === "追" ? "追加" : k === "補" ? "補充" : String(hj).slice(0, 2)) : k; return '<span class="abs-tag hj-tag' + (k === "追" ? " hj-tsui" : "") + (HJV ? " v2" : "") + (HJPRE ? " pre" : "") + '">' + esc(t) + "</span>"; }
   function absTag() { return HJPRE ? (HJV ? '<span class="abs-tag v2 pre">欠車</span>' : '<span class="abs-tag pre">欠</span>') : ABS_TAG; }
