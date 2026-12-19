@@ -4861,3 +4861,20 @@ html.vth #scene-prep .timer-cards.vt-n3 .vt-head, html.vth #scene-prep .timer-ca
 html.vth #scene-prep .timer-cards.vt-n3 .vt-head.vh-tight, html.vth #scene-prep .timer-cards.vt-n4 .vt-head.vh-tight { font-size: 30px; }
 #scene-prep .vt-bye-main { font-size: 30px; }
 #scene-prep .vt-bye-sub { font-size: 20px; }
+
+/* #70 残り時間の線を札の下へ */（12/19 Naoto・#70・&hb70=0 で旧）
+html.hb70 .slist.sl3 .sl2-th { font-weight: 700; }
+html.hb70 .sl2-th .sl2-rot .rf > span { font-size: 17px; font-weight: 700; letter-spacing: 0; }
+html.hb70 .sl2-th .sl2-rot .rf4 > span, html.hb70 .sl2-th .sl2-rot .rf5 > span { font-size: 16px; letter-spacing: -.06em; }
+html.hb70.kysc .slist.sl3 .sl2-th, html.hb70.kysc .slist.sl3 .sl2-row { grid-template-columns: min(calc(var(--sl2-rh) * .56), 32px) minmax(0, 1fr) 60px 30px 27px 27px 27px; }
+html.hb70 .sl2-th .sl2-rot .rbar { display: none; }
+html.hb70 .sl-kachi .slrot-lab { height: 26px; margin-top: -13px; }
+html.hb70 .sl-kachi .slrot-lab::after { content: ""; position: absolute; right: 0; bottom: 0; height: 4px; width: 100%; background: #14204a; transform-origin: left; transform: scaleX(0); animation: hb70b0 var(--slrot-sec, 12s) linear var(--hb70-d, 0s) forwards; }
+html.hb70[data-slsrc="y1"] .sl-kachi .slrot-lab::after { background: #1f4fa8; }
+html.hb70[data-slface="0"] .sl-kachi .slrot-lab::after { animation-name: hb70b0; }
+html.hb70[data-slface="1"] .sl-kachi .slrot-lab::after { animation-name: hb70b1; }
+html.hb70[data-slface="2"] .sl-kachi .slrot-lab::after { animation-name: hb70b2; }
+html.hb70[data-slface="3"] .sl-kachi .slrot-lab::after { animation-name: hb70b3; }
+html.hb70[data-slface="4"] .sl-kachi .slrot-lab::after { animation-name: hb70b4; }
+html.hb70[data-slface="5"] .sl-kachi .slrot-lab::after { animation-name: hb70b5; }
+@keyframes hb70b0 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b1 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b2 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b3 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b4 { from { transform: scaleX(0); } to { transform: scaleX(1); } } @keyframes hb70b5 { from { transform: scaleX(0); } to { transform: scaleX(1); } }

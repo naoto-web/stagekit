@@ -5090,6 +5090,7 @@
     if (!SLROT || !box || !box.classList.contains("sl-kachi")) return;
     if (!box.querySelector(".slrot-lab")) {
       var s = document.createElement("span"); s.className = "slrot-lab";
+      s.style.setProperty("--hb70-d", "-" + ((Date.now() - slRotT0) / 1000).toFixed(2) + "s"); // #70
       s.innerHTML = SLROT_FACES.map(function (f, k) { return '<b class="rl rl' + k + ' rl-' + f.src + '">' + f.lab + "</b>"; }).join("");
       box.appendChild(s);
     }
@@ -5266,13 +5267,15 @@
   var slRotT0 = Date.now();
   if (SLROT && params.get("kysc") !== "0") document.documentElement.classList.add("kysc");
   if (SLROT && params.get("nmgap") !== "0") document.documentElement.classList.add("nmgap");
+  /* #70 残り時間の線を札の下へ */
+  if (SLROT && params.get("hb70") !== "0") document.documentElement.classList.add("hb70");
   if (SLROT) {
     document.documentElement.classList.add("slrot");
     document.documentElement.style.setProperty("--slrot-sec", SLROT_SEC + "s");
     var slRotSet = function (f) { var d = document.documentElement.dataset; d.slface = f; d.slsrc = SLROT_FACES[f].src; };
     var slRotNext = function (f) { var n = SLROT_FACES.length, g = f; do { g = (g + 1) % n; } while (!slY1 && SLROT_FACES[g].src === "y1" && g !== f); return g; };
     if (SLROT_FIX != null && SLROT_FIX !== "") slRotSet(+SLROT_FIX % SLROT_FACES.length);
-    else { slRotSet(slRotNext(SLROT_FACES.length - 1)); setInterval(function () { var f = +document.documentElement.dataset.slface; slRotT0 = Date.now(); slRotSet(slRotNext(f)); document.querySelectorAll(".sl2-rot .rbar").forEach(function (b) { b.style.animationDelay = "0s"; }); }, SLROT_SEC * 1000); }
+    else { slRotSet(slRotNext(SLROT_FACES.length - 1)); setInterval(function () { var f = +document.documentElement.dataset.slface; slRotT0 = Date.now(); slRotSet(slRotNext(f)); document.querySelectorAll(".sl2-rot .rbar").forEach(function (b) { b.style.animationDelay = "0s"; }); document.querySelectorAll(".slrot-lab").forEach(function (b) { b.style.setProperty("--hb70-d", "0s"); }); }, SLROT_SEC * 1000); }
   }
   /* 直近1年＝riders/data/y1.json（1時間ごとに取り直す・取れなければ前のまま） */
   var slY1 = null;
