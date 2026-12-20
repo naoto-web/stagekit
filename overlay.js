@@ -9957,6 +9957,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
   var STKBIG = params.get("stkbig") !== "0";
   var STKBIG_S = +params.get("stkbigs") || 0, STKBIG_HOLD = params.has("stkbighold") ? +params.get("stkbighold") || 0 : 1000;
   var stkLastN = {}, stkBigQ = Promise.resolve(), stkReal66 = false;
+  var STKSEAM = params.get("stkseam") !== "0"; // #66c 着いたらポンしない
   var STKORDER = params.get("stkorder") !== "0", stkBigPend = [], stkBigPendT = 0, stkBigPendAt = 0; // #66b 2人同時は小さい数から
   function stkCamShown(cam) { return !!(cam && cam.getClientRects().length && cam.closest(".scene") && getComputedStyle(cam.closest(".scene")).display !== "none"); }
   function stkStageBox(el) { // 要素の位置を stage の座標（1920×1080）で
@@ -10248,6 +10249,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
           { duration: 800, easing: "cubic-bezier(.6,0,.3,1)", fill: "forwards" });
       }).then(function () {
         gh.wrap.remove(); chip.__bigIn = false; chip.style.visibility = "";
+        if (STKSEAM) { chip.classList.remove("up"); return; } // #66c 動きのまま止まる
         chip.classList.remove("up"); void chip.offsetWidth; chip.classList.add("up");
         setTimeout(function () { chip.classList.remove("up"); }, 600);
       });
