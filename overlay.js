@@ -5257,6 +5257,8 @@
   /* 12/5（しょーたの要望）出走表の見出しに開催何日目の札（初日＝青・最終日＝赤・ほかは灰色＝明日の出走表の札と同じ色分け）。
      &slnj=vr＝場名Rの右／&slnj=0＝出さない。時刻表に nichiji が無い場（オッズパーク経路）は何も出さない */
   var SLNJ = params.get("slnj") === "0" ? "" : params.get("slnj") === "vr" ? "vr" : "cls";
+  /* #73 「終」「最終日」などの札＝白い地に色の枠と字（CSS html.njc）。&njc=0 で旧 */
+  if (params.get("njc") !== "0") document.documentElement.classList.add("njc");
   function slNj(vName) {
     var nj = "";
     ((timetable && timetable.venues) || []).forEach(function (tv) { if (tv.name === vName) nj = String(tv.nichiji || ""); });
