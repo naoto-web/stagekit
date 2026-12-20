@@ -9956,7 +9956,8 @@ if (HJ64) document.documentElement.classList.add("hj64");
      stkLastN[pid]＝その人に最後に見せた数（読み込み直後は記録だけ＝演出しない）。2人同時は stkBigQ で順番。&stkbig=0 で旧 */
   var STKBIG = params.get("stkbig") !== "0";
   var STKBIG_S = +params.get("stkbigs") || 0, STKBIG_HOLD = params.has("stkbighold") ? +params.get("stkbighold") || 0 : 1000;
-  var stkLastN = {}, stkBigQ = Promise.resolve();
+  var stkLastN = {}, stkBigQ = Promise.resolve(), stkReal66 = false;
+  var STKORDER = params.get("stkorder") !== "0", stkBigPend = [], stkBigPendT = 0, stkBigPendAt = 0; // #66b 2人同時は小さい数から
   function stkCamShown(cam) { return !!(cam && cam.getClientRects().length && cam.closest(".scene") && getComputedStyle(cam.closest(".scene")).display !== "none"); }
   function stkStageBox(el) { // 要素の位置を stage の座標（1920×1080）で
     var st = $("stage").getBoundingClientRect(), k = st.width / 1920 || 1, r = el.getBoundingClientRect();
@@ -10222,6 +10223,18 @@ if (HJ64) document.documentElement.classList.add("hj64");
   function stkBigIn(chip, n) {
     chip.__bigIn = true; chip.style.visibility = "hidden"; chip.classList.remove("up");
     var txt = chip.textContent.replace("連中", "連続中");
+    if (!STKORDER) return stkBigRun(chip, n, txt);
+    stkBigPend.push({ chip: chip, n: n, txt: txt, i: stkBigPend.length });
+    if (!stkBigPendT) { stkBigPendAt = Date.now(); stkBigPendT = setTimeout(stkBigFlush, 0); }
+  }
+  function stkBigFlush() { // #66b 映っているワイプの的中バッジが全部消えたら、数の小さい順に順番待ちへ
+    var busy = [].some.call(document.querySelectorAll(".hit-fx-badge"), function (b) { return stkCamShown(b.closest(".cam")); });
+    if (busy && Date.now() - stkBigPendAt < 15000) { stkBigPendT = setTimeout(stkBigFlush, 150); return; }
+    var list = stkBigPend; stkBigPend = []; stkBigPendT = 0;
+    list.sort(function (x, y) { return x.n - y.n || x.i - y.i; });
+    list.forEach(function (o) { stkBigRun(o.chip, o.n, o.txt); });
+  }
+  function stkBigRun(chip, n, txt) {
     stkBigQ = stkBigQ.then(function () {
       if (!chip.__bigIn || chip.style.display === "none") { chip.__bigIn = false; chip.style.visibility = ""; return; }
       var gh = stkGhost(chip, txt), w = gh.chip.offsetWidth, h = gh.chip.offsetHeight, S = stkBigScale(w);
@@ -10369,7 +10382,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
         setFrame(n >= 5);
         if (frame) frame.classList.toggle("f6", STK6 && n >= 6); // #59
       });
-      if (pid && !held66) stkLastN[pid] = n; // #66
+      if (pid && !held66 && stkReal66) stkLastN[pid] = n; // #66（#66b 本物の state が届くまでは覚えない）
     });
   }
   if (DEBUG) window.__stk = { at: streakAt, cur: currentStreakOf, render: renderStreakChips, hold: stkHold, lastN: stkLastN };
@@ -10560,6 +10573,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
     merged.cfg = Object.assign({}, base.cfg, s.cfg || {});
     merged.ad = Object.assign({}, base.ad, s.ad || {});
     state = window.Derive.normalizeState(merged);
+    stkReal66 = true; // #66b 本物の state が届いた
     derived = window.Derive.day(state);
     testResetCheck(state); // §96 テスト接続だけ＝リセットの合図なら演出の記憶を捨ててから描く
     dateResetCheck(state); // §128 日付が進んだら演出の記憶を捨てる（前日の「マイナス中」でプラ転が出ないように）
