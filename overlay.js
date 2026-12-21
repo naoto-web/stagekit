@@ -9961,7 +9961,9 @@ if (HJ64) document.documentElement.classList.add("hj64");
   var stkLastN = {}, stkBigQ = Promise.resolve(), stkReal66 = false;
   var STKSEAM = params.get("stkseam") !== "0"; // #66c 着いたらポンしない
   var STKORDER = params.get("stkorder") !== "0", stkBigPend = [], stkBigPendT = 0, stkBigPendAt = 0; // #66b 2人同時は小さい数から
-  function stkCamShown(cam) { return !!(cam && cam.getClientRects().length && cam.closest(".scene") && getComputedStyle(cam.closest(".scene")).display !== "none"); }
+  var STKVIS = params.get("stkvis") !== "0"; // #74 OBSで映っているページだけ（&stkvis=0 で旧）
+  function stkPageShown() { return !STKVIS || document.visibilityState === "visible"; }
+  function stkCamShown(cam) { return !!(stkPageShown() && cam && cam.getClientRects().length && cam.closest(".scene") && getComputedStyle(cam.closest(".scene")).display !== "none"); }
   function stkStageBox(el) { // 要素の位置を stage の座標（1920×1080）で
     var st = $("stage").getBoundingClientRect(), k = st.width / 1920 || 1, r = el.getBoundingClientRect();
     return { x: (r.left - st.left) / k, y: (r.top - st.top) / k, w: r.width / k, h: r.height / k };
@@ -10239,7 +10241,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
   }
   function stkBigRun(chip, n, txt) {
     stkBigQ = stkBigQ.then(function () {
-      if (!chip.__bigIn || chip.style.display === "none") { chip.__bigIn = false; chip.style.visibility = ""; return; }
+      if (!chip.__bigIn || chip.style.display === "none" || !stkPageShown()) { chip.__bigIn = false; chip.style.visibility = ""; return; } // #74 映っていなければ出さない
       var gh = stkGhost(chip, txt), w = gh.chip.offsetWidth, h = gh.chip.offsetHeight, S = stkBigScale(w);
       gh.wrap.style.left = (960 - w / 2) + "px"; gh.wrap.style.top = (540 - h / 2) + "px"; gh.wrap.style.width = w + "px"; gh.wrap.style.height = h + "px";
       return stkIntro(gh, S, n, txt).then(function () {
@@ -10274,6 +10276,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
     gh.wrap.style.left = (960 - w / 2) + "px"; gh.wrap.style.top = (540 - h / 2) + "px"; gh.wrap.style.width = w + "px"; gh.wrap.style.height = h + "px";
     var L = null;
     stkBigQ = stkBigQ.then(function () {
+      if (!stkPageShown()) { gh.wrap.remove(); return; } // #74 映っていなければ消え方を出さない
       L = STKLOCAL && cb.w > 50 ? stkLocal(cb) : null;
       var k = L ? L.k : 1, S = L ? Math.max(2, Math.min(9, 1300 / Math.max(w, 1))) : stkBigScale(w);
       var vx = L ? (from.x + from.w / 2 - cb.x) / k : from.x + from.w / 2, vy = L ? (from.y + from.h / 2 - cb.y - cb.h / 2) / k + 540 : from.y + from.h / 2;
@@ -10346,6 +10349,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
           if (shown && chip.__pid === pid) {                              // 途切れた＝ランダムな消え方
             var k = (DEBUG && window.__stkOutKind) || ["outA", "outB", "outC"][Math.floor(Math.random() * 3)];
             if (STKBIG && stkCamShown(cam) && !chip.__bigIn) { stkBigOut(chip, k); hide(); return; } // #66 大きく消える（本物の札はすぐ消す）
+            if (!stkPageShown()) { chip.__bigIn = false; chip.style.visibility = ""; hide(); return; } // #74 映っていない＝消え方なし
             chip.__bigIn = false; chip.style.visibility = "";
             chip.__out = true; setFrame(false);
             chip.classList.remove("up"); chip.classList.add(k);
