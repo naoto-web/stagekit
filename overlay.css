@@ -5140,7 +5140,7 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
 .talk-band .buy-line .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #6b7280; text-align: center; }
 .talk-band .buy-line .rk-dv .rk-dto { font-size: calc(26px * var(--dk, 1)); text-align: right; }
 .talk-band .buy-line .rk-dv .rk-dpct { font-size: calc(24px * var(--dk, 1)); text-align: right; }
-.rk-dv .rk-drow.rk-dbig { background-color: #fecaca !important; } /* 12/22 Naoto 案2＝下落率40%以上の行の地を薄い赤（配信者の買目の囲みの線はそのまま） */
+.rk-dv .rk-drow.rk-dbig .rk-dto { color: #dc2626; font-weight: 800; } /* 12/22 Naoto＝下落率40%以上の行は今のオッズを赤の太字（地の赤は配信者の買目の地と見分けがつかない＝15:20 やめた） */
 .rk-swt > span { white-space: nowrap; }
 .rk-swt > .rk-swbt { color: #b91c1c; font-weight: 700; }
 /* 切り替えまでの残り時間の線（12/22 Naoto「枠の一番下」）＝出走表の線（#70）と同じ形（4px・紺・左→右）。面ごとに伸び直す（人気順＝0〜60%・下落＝60〜100%） */
@@ -5198,7 +5198,7 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
 .race-band .buy-line .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #6b7280; text-align: center; }
 .race-band .buy-line .rk-dv .rk-dto { font-size: calc(26px * var(--dk, 1)); text-align: right; }
 .race-band .buy-line .rk-dv .rk-dpct { font-size: calc(24px * var(--dk, 1)); text-align: right; }
-.rk-dv .rk-drow.rk-dbig { background-color: #fecaca !important; } /* 12/22 Naoto 案2＝下落率40%以上の行の地を薄い赤（配信者の買目の囲みの線はそのまま） */
+.rk-dv .rk-drow.rk-dbig .rk-dto { color: #dc2626; font-weight: 800; } /* 12/22 Naoto＝下落率40%以上の行は今のオッズを赤の太字（地の赤は配信者の買目の地と見分けがつかない＝15:20 やめた） */
 .rk-swt > span { white-space: nowrap; }
 .rk-swt > .rk-swbt { color: #b91c1c; font-weight: 700; }
 /* 切り替えまでの残り時間の線（12/22 Naoto「枠の一番下」）＝出走表の線（#70）と同じ形（4px・紺・左→右）。面ごとに伸び直す（人気順＝0〜60%・下落＝60〜100%） */
@@ -5253,7 +5253,7 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
 .stc-rkbody .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #6b7280; text-align: center; }
 .stc-rkbody .rk-dv .rk-dto { font-size: calc(26px * var(--dk, 1)); text-align: right; }
 .stc-rkbody .rk-dv .rk-dpct { font-size: calc(24px * var(--dk, 1)); text-align: right; }
-.rk-dv .rk-drow.rk-dbig { background-color: #fecaca !important; } /* 12/22 Naoto 案2＝下落率40%以上の行の地を薄い赤（配信者の買目の囲みの線はそのまま） */
+.rk-dv .rk-drow.rk-dbig .rk-dto { color: #dc2626; font-weight: 800; } /* 12/22 Naoto＝下落率40%以上の行は今のオッズを赤の太字（地の赤は配信者の買目の地と見分けがつかない＝15:20 やめた） */
 .rk-swt > span { white-space: nowrap; }
 .rk-swt > .rk-swbt { color: #b91c1c; font-weight: 700; }
 /* 切り替えまでの残り時間の線（12/22 Naoto「枠の一番下」）＝出走表の線（#70）と同じ形（4px・紺・左→右）。面ごとに伸び直す（人気順＝0〜60%・下落＝60〜100%） */
