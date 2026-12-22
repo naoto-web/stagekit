@@ -3975,6 +3975,8 @@
         // 12/5 #55 勝ち上がり条件の行（見出しの帯のすぐ下）も見出しと同じ色に
         var kcRow = el.classList.contains("sl-vr") && tg.parentElement ? tg.parentElement.querySelector(".sl-kachi") : null;
         if (kcRow) { if (hit) { if (kcRow.getAttribute("data-vc") !== String(hit)) kcRow.setAttribute("data-vc", hit); } else if (kcRow.hasAttribute("data-vc")) kcRow.removeAttribute("data-vc"); }
+        var swHd = el.classList.contains("tk-rk-lab") && el.nextElementSibling && el.nextElementSibling.classList.contains("rk-swhd") ? el.nextElementSibling : null; // #75 下落の見出しも元の札と同じ色に
+        if (swHd) { var swBg = getComputedStyle(el).backgroundColor; if (swHd.style.backgroundColor !== swBg) swHd.style.backgroundColor = swBg; }
       });
     };
     setInterval(vcolApply, 1000);
