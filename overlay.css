@@ -5094,3 +5094,176 @@ html.njc .sl-nj { font-weight: 700; padding: .1em .45em .05em; }
 html.njc .sl-nj.nj-last { background: #fff; color: #d32f2f; border-color: #d32f2f; }
 html.njc .tm-nj { font-weight: 700; }
 html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2f; }
+
+/* #75 発走◯分前からの下落トップ5（①の人気順の表の右の1列） */
+.talk-band .buy-line .rk-odds .rk-col.rk-drop { display: grid; grid-template-columns: auto auto auto auto; column-gap: 6px; row-gap: 3px; align-content: space-around; align-items: center;
+  background: #fff3f3; border-color: #f0c9c9; }
+.talk-band .buy-line .rk-drop .rk-dhead { grid-column: 1 / -1; font-size: 19px; font-weight: 800; color: #b91c1c; line-height: 1.1; }
+.talk-band .buy-line .rk-drop .rk-dcell { display: contents; }
+.talk-band .buy-line .rk-drop .rk-dfrom { font-size: 20px; font-weight: 600; color: #6b7280; text-align: right; }
+.talk-band .buy-line .rk-drop .rk-dto { font-size: 26px; font-weight: 600; text-align: right; white-space: nowrap; }
+.talk-band .buy-line .rk-drop .rk-darr { font-size: .7em; color: #9ca3af; margin-right: 2px; }
+.talk-band .buy-line .rk-drop .rk-dfin .rk-num { color: #b8860b; }
+.talk-band .buy-line .rk-drop .rk-dpct { font-size: 22px; font-weight: 800; color: #dc2626; text-align: right; }
+.talk-band .buy-line .rk-odds.rk-dstack { flex-direction: column; gap: 8px; }
+.talk-band .buy-line .rk-odds.rk-dstack.rk-dcols { flex-direction: row; gap: 18px; align-items: flex-start; } /* 1/2の区画＝下落を2列（左が上位）*/
+/* 1/4の区画＝人気順 ⇔ 下落 の切り替え（1周 --swms・人気順60%→0.4秒で入れ替え→下落）。位相は JS の --swd（時計に合わせる） */
+.talk-band .buy-line .rk-odds.rk-sw { display: grid; gap: 0; margin: 0; } /* margin:auto だと縮める前にはみ出したとき上詰め→縮めると下が切れる（10/4 の .seat-card と同じ） */
+.talk-band .buy-line .rk-sw .rk-swp > .rk-odds { margin: 0; }
+.talk-band .buy-line .rk-sw > .rk-swp { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; }
+.talk-band .buy-line .rk-sw > .rk-swa, .rk-swt > .rk-swa { animation: rkSwA var(--swms) linear infinite; animation-delay: var(--swd); }
+.talk-band .buy-line .rk-sw > .rk-swb, .rk-swt > .rk-swb { animation: rkSwB var(--swms) linear infinite; animation-delay: var(--swd); }
+/* 見出し（12/22 Naoto）：人気順の面＝本番と同じ1行の札（2行分の場所は取らない）。
+   下落の面＝同じ札の上に2段の札を重ねる（1段目＝場 R・2段目＝灰色の「発走◯分前からの下落」・札は少し大きめ）。
+   重ねた札は absolute＝下へはみ出しても元の札の高さは変わらない＝表は動かない。地の色と角は元の札から受け継ぐ */
+.talk-band .buy-line .tk-rk-col:has(> .rk-swhd) { position: relative; }
+.talk-band .buy-line .tk-rk-lab.rk-swlab { animation: rkSwA var(--swms) linear infinite; animation-delay: var(--swd); }
+.talk-band .buy-line .rk-swhd { position: absolute; left: 0; top: 0; z-index: 2; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap;
+  padding: 6px 16px 8px; line-height: 1.15;
+  animation: rkSwB var(--swms) linear infinite; animation-delay: var(--swd); }
+.talk-band .buy-line .rk-swhd2 { font-size: .78em; font-weight: 700; color: #6b7280; margin-top: 2px; }
+/* 1/2＝見出しは1行（12/22 Naoto「右にスペースあるし改行しない方がいい」）。場 R の右に灰色の「発走◯分前からの下落」 */
+.talk-band .buy-line .rk-swhd.rk-swhd-1l { flex-direction: row; align-items: baseline; gap: 14px; }
+.talk-band .buy-line .rk-swhd.rk-swhd-1l .rk-swhd2 { margin-top: 0; }
+/* 1/2の左右案（&dropfull=lr）＝左に人気順1〜9・右に下落7。右の上に灰色の小見出し */
+.talk-band .buy-line .rk-odds.rk-lr { display: flex; flex-direction: row; align-items: center; gap: 18px; }
+.talk-band .buy-line .rk-lr .rk-odds { margin: 0; }
+.talk-band .buy-line .rk-lr .rk-lrr { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.talk-band .buy-line .rk-lr .rk-lrhd { font-size: 20px; font-weight: 700; color: #6b7280; text-align: center; white-space: nowrap; }
+/* 1/4の下落の面＝列をそろえる表（番号｜買目｜起点｜→｜今｜−%）。1行＝ .rk-pair（人気順の表 #24 と同じ囲み）を6列ぶんの subgrid に */
+.talk-band .buy-line .rk-odds .rk-col.rk-drop.rk-dv { display: grid; grid-template-columns: auto auto auto auto auto; column-gap: 3px; row-gap: var(--dg, 10px); align-content: space-around; align-items: center; padding: 6px 4px; } /* 横の余白は最小（12/22 Naoto「右も下も空いてる・もっと字を大きく」＝横幅が足りないのが原因）*/
+.talk-band .buy-line .rk-dv .rk-drow { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-radius: 6px; }
+.talk-band .buy-line .rk-dv .rk-drow .rk-n { padding-left: 3px; }
+.talk-band .buy-line .rk-dv .rk-dto { padding-right: 3px; }
+/* 札以外の字は --dk 倍（区画に入らないとき JS が詰める・札の大きさは人気順の表と同じまま） */
+.talk-band .buy-line .rk-dv .rk-dfrom { font-size: calc(26px * var(--dk, 1)); font-weight: 600; color: #9ca3af; text-align: right; margin-left: 10px; } /* 12/22 Naoto「100倍台だと買目のバッジに寄りすぎ」＝札との間をあける */
+.talk-band .buy-line .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #9ca3af; text-align: center; }
+.talk-band .buy-line .rk-dv .rk-dto { font-size: calc(26px * var(--dk, 1)); text-align: right; }
+.talk-band .buy-line .rk-dv .rk-dpct { font-size: calc(24px * var(--dk, 1)); text-align: right; }
+.rk-swt > span { white-space: nowrap; }
+.rk-swt > .rk-swbt { color: #b91c1c; font-weight: 700; }
+/* 切り替えまでの残り時間の線（12/22 Naoto「枠の一番下」）＝出走表の線（#70）と同じ形（4px・紺・左→右）。面ごとに伸び直す（人気順＝0〜60%・下落＝60〜100%） */
+.talk-band .buy-line .rk-odds.rk-sw { position: relative; }
+.talk-band .buy-line .rk-sw > .rk-swbar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #14204a; transform-origin: left; transform: scaleX(0);
+  animation: rkSwBar var(--swms) linear infinite; animation-delay: var(--swd); z-index: 1; }
+@keyframes rkSwBar { 0% { transform: scaleX(0); } 60% { transform: scaleX(1); } 60.001% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+@keyframes rkSwA { 0% { opacity: 1; } 58% { opacity: 1; } 60% { opacity: 0; } 98% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes rkSwB { 0% { opacity: 0; } 58% { opacity: 0; } 60% { opacity: 1; } 98% { opacity: 1; } 100% { opacity: 0; } }
+.talk-band .buy-line .rk-drop .rk-dnote { grid-column: 1 / -1; font-size: 20px; color: #9ca3af; text-align: center; }
+
+/* #75 ②の下の帯（①と同じ形を写したもの） */
+/* #75 発走◯分前からの下落トップ5（①の人気順の表の右の1列） */
+.race-band .buy-line .rk-odds .rk-col.rk-drop { display: grid; grid-template-columns: auto auto auto auto; column-gap: 6px; row-gap: 3px; align-content: space-around; align-items: center;
+  background: #fff3f3; border-color: #f0c9c9; }
+.race-band .buy-line .rk-drop .rk-dhead { grid-column: 1 / -1; font-size: 19px; font-weight: 800; color: #b91c1c; line-height: 1.1; }
+.race-band .buy-line .rk-drop .rk-dcell { display: contents; }
+.race-band .buy-line .rk-drop .rk-dfrom { font-size: 20px; font-weight: 600; color: #6b7280; text-align: right; }
+.race-band .buy-line .rk-drop .rk-dto { font-size: 26px; font-weight: 600; text-align: right; white-space: nowrap; }
+.race-band .buy-line .rk-drop .rk-darr { font-size: .7em; color: #9ca3af; margin-right: 2px; }
+.race-band .buy-line .rk-drop .rk-dfin .rk-num { color: #b8860b; }
+.race-band .buy-line .rk-drop .rk-dpct { font-size: 22px; font-weight: 800; color: #dc2626; text-align: right; }
+.race-band .buy-line .rk-odds.rk-dstack { flex-direction: column; gap: 8px; }
+.race-band .buy-line .rk-odds.rk-dstack.rk-dcols { flex-direction: row; gap: 18px; align-items: flex-start; } /* 1/2の区画＝下落を2列（左が上位）*/
+/* 1/4の区画＝人気順 ⇔ 下落 の切り替え（1周 --swms・人気順60%→0.4秒で入れ替え→下落）。位相は JS の --swd（時計に合わせる） */
+.race-band .buy-line .rk-odds.rk-sw { display: grid; gap: 0; margin: 0; } /* margin:auto だと縮める前にはみ出したとき上詰め→縮めると下が切れる（10/4 の .seat-card と同じ） */
+.race-band .buy-line .rk-sw .rk-swp > .rk-odds { margin: 0; }
+.race-band .buy-line .rk-sw > .rk-swp { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; }
+.race-band .buy-line .rk-sw > .rk-swa, .rk-swt > .rk-swa { animation: rkSwA var(--swms) linear infinite; animation-delay: var(--swd); }
+.race-band .buy-line .rk-sw > .rk-swb, .rk-swt > .rk-swb { animation: rkSwB var(--swms) linear infinite; animation-delay: var(--swd); }
+/* 見出し（12/22 Naoto）：人気順の面＝本番と同じ1行の札（2行分の場所は取らない）。
+   下落の面＝同じ札の上に2段の札を重ねる（1段目＝場 R・2段目＝灰色の「発走◯分前からの下落」・札は少し大きめ）。
+   重ねた札は absolute＝下へはみ出しても元の札の高さは変わらない＝表は動かない。地の色と角は元の札から受け継ぐ */
+.race-band .buy-line .tk-rk-col:has(> .rk-swhd) { position: relative; }
+.race-band .buy-line .tk-rk-lab.rk-swlab { animation: rkSwA var(--swms) linear infinite; animation-delay: var(--swd); }
+.race-band .buy-line .rk-swhd { position: absolute; left: 0; top: 0; z-index: 2; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap;
+  padding: 6px 16px 8px; line-height: 1.15;
+  animation: rkSwB var(--swms) linear infinite; animation-delay: var(--swd); }
+.race-band .buy-line .rk-swhd2 { font-size: .78em; font-weight: 700; color: #6b7280; margin-top: 2px; }
+/* 1/2＝見出しは1行（12/22 Naoto「右にスペースあるし改行しない方がいい」）。場 R の右に灰色の「発走◯分前からの下落」 */
+.race-band .buy-line .rk-swhd.rk-swhd-1l { flex-direction: row; align-items: baseline; gap: 14px; }
+.race-band .buy-line .rk-swhd.rk-swhd-1l .rk-swhd2 { margin-top: 0; }
+/* 1/2の左右案（&dropfull=lr）＝左に人気順1〜9・右に下落7。右の上に灰色の小見出し */
+.race-band .buy-line .rk-odds.rk-lr { display: flex; flex-direction: row; align-items: center; gap: 18px; }
+.race-band .buy-line .rk-lr .rk-odds { margin: 0; }
+.race-band .buy-line .rk-lr .rk-lrr { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.race-band .buy-line .rk-lr .rk-lrhd { font-size: 20px; font-weight: 700; color: #6b7280; text-align: center; white-space: nowrap; }
+/* 1/4の下落の面＝列をそろえる表（番号｜買目｜起点｜→｜今｜−%）。1行＝ .rk-pair（人気順の表 #24 と同じ囲み）を6列ぶんの subgrid に */
+.race-band .buy-line .rk-odds .rk-col.rk-drop.rk-dv { display: grid; grid-template-columns: auto auto auto auto auto; column-gap: 3px; row-gap: var(--dg, 10px); align-content: space-around; align-items: center; padding: 6px 4px; } /* 横の余白は最小（12/22 Naoto「右も下も空いてる・もっと字を大きく」＝横幅が足りないのが原因）*/
+.race-band .buy-line .rk-dv .rk-drow { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-radius: 6px; }
+.race-band .buy-line .rk-dv .rk-drow .rk-n { padding-left: 3px; }
+.race-band .buy-line .rk-dv .rk-dto { padding-right: 3px; }
+/* 札以外の字は --dk 倍（区画に入らないとき JS が詰める・札の大きさは人気順の表と同じまま） */
+.race-band .buy-line .rk-dv .rk-dfrom { font-size: calc(26px * var(--dk, 1)); font-weight: 600; color: #9ca3af; text-align: right; margin-left: 10px; } /* 12/22 Naoto「100倍台だと買目のバッジに寄りすぎ」＝札との間をあける */
+.race-band .buy-line .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #9ca3af; text-align: center; }
+.race-band .buy-line .rk-dv .rk-dto { font-size: calc(26px * var(--dk, 1)); text-align: right; }
+.race-band .buy-line .rk-dv .rk-dpct { font-size: calc(24px * var(--dk, 1)); text-align: right; }
+.rk-swt > span { white-space: nowrap; }
+.rk-swt > .rk-swbt { color: #b91c1c; font-weight: 700; }
+/* 切り替えまでの残り時間の線（12/22 Naoto「枠の一番下」）＝出走表の線（#70）と同じ形（4px・紺・左→右）。面ごとに伸び直す（人気順＝0〜60%・下落＝60〜100%） */
+.race-band .buy-line .rk-odds.rk-sw { position: relative; }
+.race-band .buy-line .rk-sw > .rk-swbar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #14204a; transform-origin: left; transform: scaleX(0);
+  animation: rkSwBar var(--swms) linear infinite; animation-delay: var(--swd); z-index: 1; }
+.race-band .buy-line .rk-drop .rk-dnote { grid-column: 1 / -1; font-size: 20px; color: #9ca3af; text-align: center; }
+
+/* #75 1人配信の空いた席のワイプ（.stc-rkbody）にも写す */
+/* #75 発走◯分前からの下落トップ5（①の人気順の表の右の1列） */
+.stc-rkbody .rk-odds .rk-col.rk-drop { display: grid; grid-template-columns: auto auto auto auto; column-gap: 6px; row-gap: 3px; align-content: space-around; align-items: center;
+  background: #fff3f3; border-color: #f0c9c9; }
+.stc-rkbody .rk-drop .rk-dhead { grid-column: 1 / -1; font-size: 19px; font-weight: 800; color: #b91c1c; line-height: 1.1; }
+.stc-rkbody .rk-drop .rk-dcell { display: contents; }
+.stc-rkbody .rk-drop .rk-dfrom { font-size: 20px; font-weight: 600; color: #6b7280; text-align: right; }
+.stc-rkbody .rk-drop .rk-dto { font-size: 26px; font-weight: 600; text-align: right; white-space: nowrap; }
+.stc-rkbody .rk-drop .rk-darr { font-size: .7em; color: #9ca3af; margin-right: 2px; }
+.stc-rkbody .rk-drop .rk-dfin .rk-num { color: #b8860b; }
+.stc-rkbody .rk-drop .rk-dpct { font-size: 22px; font-weight: 800; color: #dc2626; text-align: right; }
+.stc-rkbody .rk-odds.rk-dstack { flex-direction: column; gap: 8px; }
+.stc-rkbody .rk-odds.rk-dstack.rk-dcols { flex-direction: row; gap: 18px; align-items: flex-start; } /* 1/2の区画＝下落を2列（左が上位）*/
+/* 1/4の区画＝人気順 ⇔ 下落 の切り替え（1周 --swms・人気順60%→0.4秒で入れ替え→下落）。位相は JS の --swd（時計に合わせる） */
+.stc-rkbody .rk-odds.rk-sw { display: grid; gap: 0; margin: 0; } /* margin:auto だと縮める前にはみ出したとき上詰め→縮めると下が切れる（10/4 の .seat-card と同じ） */
+.stc-rkbody .rk-sw .rk-swp > .rk-odds { margin: 0; }
+.stc-rkbody .rk-sw > .rk-swp { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; }
+.stc-rkbody .rk-sw > .rk-swa, .rk-swt > .rk-swa { animation: rkSwA var(--swms) linear infinite; animation-delay: var(--swd); }
+.stc-rkbody .rk-sw > .rk-swb, .rk-swt > .rk-swb { animation: rkSwB var(--swms) linear infinite; animation-delay: var(--swd); }
+/* 見出し（12/22 Naoto）：人気順の面＝本番と同じ1行の札（2行分の場所は取らない）。
+   下落の面＝同じ札の上に2段の札を重ねる（1段目＝場 R・2段目＝灰色の「発走◯分前からの下落」・札は少し大きめ）。
+   重ねた札は absolute＝下へはみ出しても元の札の高さは変わらない＝表は動かない。地の色と角は元の札から受け継ぐ */
+.stc-rkbody .tk-rk-col:has(> .rk-swhd) { position: relative; }
+.stc-rkbody .tk-rk-lab.rk-swlab { animation: rkSwA var(--swms) linear infinite; animation-delay: var(--swd); }
+.stc-rkbody .rk-swhd { position: absolute; left: 0; top: 0; z-index: 2; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap;
+  padding: 6px 16px 8px; line-height: 1.15;
+  animation: rkSwB var(--swms) linear infinite; animation-delay: var(--swd); }
+.stc-rkbody .rk-swhd2 { font-size: .78em; font-weight: 700; color: #6b7280; margin-top: 2px; }
+/* 1/2＝見出しは1行（12/22 Naoto「右にスペースあるし改行しない方がいい」）。場 R の右に灰色の「発走◯分前からの下落」 */
+.stc-rkbody .rk-swhd.rk-swhd-1l { flex-direction: row; align-items: baseline; gap: 14px; }
+.stc-rkbody .rk-swhd.rk-swhd-1l .rk-swhd2 { margin-top: 0; }
+/* 1/2の左右案（&dropfull=lr）＝左に人気順1〜9・右に下落7。右の上に灰色の小見出し */
+.stc-rkbody .rk-odds.rk-lr { display: flex; flex-direction: row; align-items: center; gap: 18px; }
+.stc-rkbody .rk-lr .rk-odds { margin: 0; }
+.stc-rkbody .rk-lr .rk-lrr { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.stc-rkbody .rk-lr .rk-lrhd { font-size: 20px; font-weight: 700; color: #6b7280; text-align: center; white-space: nowrap; }
+/* 1/4の下落の面＝列をそろえる表（番号｜買目｜起点｜→｜今｜−%）。1行＝ .rk-pair（人気順の表 #24 と同じ囲み）を6列ぶんの subgrid に */
+.stc-rkbody .rk-odds .rk-col.rk-drop.rk-dv { display: grid; grid-template-columns: auto auto auto auto auto; column-gap: 3px; row-gap: var(--dg, 10px); align-content: space-around; align-items: center; padding: 6px 4px; } /* 横の余白は最小（12/22 Naoto「右も下も空いてる・もっと字を大きく」＝横幅が足りないのが原因）*/
+.stc-rkbody .rk-dv .rk-drow { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-radius: 6px; }
+.stc-rkbody .rk-dv .rk-drow .rk-n { padding-left: 3px; }
+.stc-rkbody .rk-dv .rk-dto { padding-right: 3px; }
+/* 札以外の字は --dk 倍（区画に入らないとき JS が詰める・札の大きさは人気順の表と同じまま） */
+.stc-rkbody .rk-dv .rk-dfrom { font-size: calc(26px * var(--dk, 1)); font-weight: 600; color: #9ca3af; text-align: right; margin-left: 10px; } /* 12/22 Naoto「100倍台だと買目のバッジに寄りすぎ」＝札との間をあける */
+.stc-rkbody .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #9ca3af; text-align: center; }
+.stc-rkbody .rk-dv .rk-dto { font-size: calc(26px * var(--dk, 1)); text-align: right; }
+.stc-rkbody .rk-dv .rk-dpct { font-size: calc(24px * var(--dk, 1)); text-align: right; }
+.rk-swt > span { white-space: nowrap; }
+.rk-swt > .rk-swbt { color: #b91c1c; font-weight: 700; }
+/* 切り替えまでの残り時間の線（12/22 Naoto「枠の一番下」）＝出走表の線（#70）と同じ形（4px・紺・左→右）。面ごとに伸び直す（人気順＝0〜60%・下落＝60〜100%） */
+.stc-rkbody .rk-odds.rk-sw { position: relative; }
+.stc-rkbody .rk-sw > .rk-swbar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #14204a; transform-origin: left; transform: scaleX(0);
+  animation: rkSwBar var(--swms) linear infinite; animation-delay: var(--swd); z-index: 1; }
+.stc-rkbody .rk-drop .rk-dnote { grid-column: 1 / -1; font-size: 20px; color: #9ca3af; text-align: center; }
+
+.stc-rkbody .rk-odds.rk-sw { grid-template-rows: 100%; grid-template-columns: 100%; } /* 縮める前の表がワイプより高い＝行が伸びて下へずれるのを防ぐ */
+.rk-swt.rk-rcsw { display: inline-grid; }
+.rk-swt.rk-rcsw > span { grid-area: 1 / 1; }
+.rk-swt.rk-rcsw > .rk-swa { animation: rkSwA var(--swms) linear infinite; animation-delay: var(--swd); }
+.rk-swt.rk-rcsw > .rk-swb { animation: rkSwB var(--swms) linear infinite; animation-delay: var(--swd); }

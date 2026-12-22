@@ -149,8 +149,8 @@
         });
     },
     /** 買目のリアルタイムオッズ（§13・3連単）。races＝[2,3] → { '2': {st,end,fin,cnt,at,o:{'123':65.1}}|null } */
-    fetchOdds: function (jo, races) {
-      var url = cfg.GAS_URL + "?action=odds&jo=" + encodeURIComponent(jo) + "&races=" + races.join(",");
+    fetchOdds: function (jo, races, baseMin) {
+      var url = cfg.GAS_URL + "?action=odds&jo=" + encodeURIComponent(jo) + "&races=" + races.join(",") + (baseMin > 0 ? "&base=" + baseMin : ""); // #75 起点の分
       return getJson(url, 0, TO_SHORT)
         .then(function (j) {
           if (!j.ok) throw new Error(j.error || "odds fetch failed");

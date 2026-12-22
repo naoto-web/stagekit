@@ -2124,6 +2124,70 @@
     for (var ci = 0; ci < cells.length; ci += perCol) cols += '<div class="rk-col">' + cells.slice(ci, ci + perCol).join("") + "</div>";
     return '<div class="rk-odds' + (RKTIGHT ? " rk-tight" : "") + (from ? " rk-2nd" : "") + (count > 9 ? " rk-solo" : "") + '">' + cols + "</div>";
   }
+  /* #75（12/22 Naoto）発走◯分前からの下落トップ5（人気順の表の右に1列）。起点は GAS が覚える（odds の b）。&drop=0 で出さない */
+  var DROP = params.get("drop") !== "0";
+  var DROPMIN = Math.max(1, Math.min(60, +params.get("dropmin") || 20));
+  var DROPN = Math.max(1, Math.min(8, +params.get("dropn") || 5));
+  var DROPNSW = Math.max(1, Math.min(9, +params.get("dropn") || 7)); // 1/4の切り替えの下落の面は7件（12/22 Naoto「トップ7ぐらいまで出して」）
+  var DROPPOOL = Math.max(5, +params.get("droppool") || 50);
+  var DROPRK = [6, 12, 18].indexOf(+params.get("droprk")) >= 0 ? +params.get("droprk") : 12; // 下落を出すときの人気順の数（12＝2列＝表を縮めない）
+  var DROPHALF = /^[abcs]$/.test(params.get("drophalf") || "") ? params.get("drophalf") : "s";
+  var DROPSW_MS = Math.max(6, +params.get("dropsw") || 25) * 1000; // 切り替えの1周（人気順60%・下落40%＝15秒＋10秒・12/22 Naoto）
+  var DROPFULL = /^(b|lr)$/.test(params.get("dropfull") || "") ? params.get("dropfull") : "s"; // 1/2（枠全面1〜18）＝既定は1/4と同じ切り替え（12/22 決定）・&dropfull=b で旧B案・lr＝左に人気順1〜9／右に下落7（不採用）
+  var RACEHALFCOLS = Math.max(1, Math.min(3, +params.get("racehcols") || 2)); // ②の1/2の下落の面＝何列（×3行）
+  var DROPSORT = params.get("dropsort") === "r" ? "r" : "o";
+  var SOLODROP = params.get("solodrop") !== "0"; // 1人配信の空いた席のワイプにも下落（切り替え）・&solodrop=0 で出さない
+  var SOLODROPN = Math.max(1, Math.min(12, +params.get("solodropn") || 8)); // ワイプの下落の件数（1列）・9件だと下にはみ出して残り時間の線と重なる＝8件
+  var KBDROP = params.get("kbdrop") !== "0"; // ③レース展開の予想帯にも下落（切り替え）・&kbdrop=0 で出さない
+  var RACEONE = params.get("raceone") === "lr" ? "lr" : "sw"; // ②の下の帯・1/1＝sw 切り替え／lr 左右に分ける（12/22 見本）
+  var DROPONE = params.get("dropone") === "s" ? "s" : "c"; // 1/1＝c（12/22 Naoto 決定）左は人気順1〜18のまま・右19〜36の場所に下落12をずっと／s 左だけ1/2と同じ切り替え
+  var DROPFULLCOLS = Math.max(1, Math.min(2, +params.get("dropfcols") || 2)); // 1/2の下落の面＝何列（既定2）
+  var DROPFULLN = Math.max(1, Math.min(9, +params.get("dropfn") || 6)); // 1列あたり何件（既定6＝2列で12件）
+  var DROPHALFRK = Math.max(1, Math.min(6, +params.get("drophalfrk") || 3));
+  var DROP_GRACE = 120; // GAS と同じ＝起点の時刻から2分以内に取れた値だけを起点にする
+  function dropRows(k, n) {
+    var d = oddsData[k];
+    if (!d || !d.o || !d.b || !d.b.o) return null;
+    var bo = d.b.o, rkOf = {};
+    Object.keys(d.o).sort(function (a, b) { return d.o[a] - d.o[b] || (a < b ? -1 : 1); }).forEach(function (c, i) { rkOf[c] = i + 1; }); // 今の人気順（人気順の表と同じ並べ方）
+    return Object.keys(bo).sort(function (a, b) { return bo[a] - bo[b] || (a < b ? -1 : 1); }).slice(0, DROPPOOL)
+      .filter(function (c) { return d.o[c] > 0 && d.o[c] < bo[c]; })
+      .map(function (c) { return { c: c, b: bo[c], o: d.o[c], r: 1 - d.o[c] / bo[c], n: rkOf[c] }; })
+      .sort(function (x, y) { return y.r - x.r || x.b - y.b; }).slice(0, n || DROPN)
+      .sort(function (x, y) { return DROPSORT === "r" ? 0 : x.o - y.o || y.r - x.r; }); // 12/22 Naoto＝選ぶのは下落率の大きい順・並べるのは今のオッズの低い順（&dropsort=r で下落率の順のまま）
+  }
+  function dropColHtml(k, noHead, nCols, nRows) { // nCols・nRows＝1/2の区画で何列×何行にするか（既定＝1列×DROPNSW）
+    nCols = nCols || 1;
+    var d = oddsData[k] || {}, rows = dropRows(k, noHead ? (nRows || DROPNSW) * nCols : 0), body = "";
+    if (rows && rows.length && noHead) { // 1/4の切り替え（12/22 Naoto）＝1件1行［人気の番号｜買目｜起点｜→｜今｜−%］・列は縦にそろえる・配信者の買っている目は人気順の表と同じ囲み
+      var mine = RKMINE ? rkMineMap(k) : {};
+      var rowHtml = function (x) {
+        var mc = mine[x.c] || [];
+        var mineAttr = mc.length ? " rk-mine" + (mc.length > 1 ? " rk-mine2" : "") + '" style="--mc1:' + mc[0] + ";--mc2:" + (mc[1] || mc[0]) +
+          (mc.length > 1 ? ";animation-delay:-" + (Date.now() % RKMINE_CYCLE) + "ms" : "") : "";
+        return '<span class="rk-pair rk-drow' + mineAttr + '"><span class="rk-n' + (x.n <= 3 ? " rk-top" : "") + '">' + x.n + "</span>" +
+          '<span class="rk-chips chips">' + lineChips(x.c.split("").join("-"), false, null, true) + "</span>" +
+          '<span class="rk-dfrom rk-num">' + rkNumHtml(rkFmt(x.b)) + '</span><span class="rk-darr">→</span>' +
+          '<span class="rk-dto' + (d.fin ? " rk-dfin" : "") + '"><span class="rk-num">' + rkNumHtml(rkFmt(x.o)) + "</span></span></span>"; // 12/22 Naoto「−◯%はいらない」＝並びは下落率の大きい順のまま・%は出さない
+      };
+      var per = Math.ceil(rows.length / nCols), out = "";
+      for (var ci = 0; ci < nCols && ci * per < rows.length; ci++) out += '<div class="rk-col rk-drop rk-dv">' + rows.slice(ci * per, ci * per + per).map(rowHtml).join("") + "</div>";
+      return out;
+    }
+    if (rows && rows.length) {
+      body = rows.map(function (x) {
+        return '<div class="rk-cell rk-dcell"><span class="rk-chips chips">' + lineChips(x.c.split("").join("-"), false, null, true) + "</span>" +
+          '<span class="rk-dfrom rk-num">' + rkNumHtml(rkFmt(x.b)) + "</span>" +
+          '<span class="rk-dto' + (d.fin ? " rk-dfin" : "") + '"><span class="rk-darr">→</span><span class="rk-num">' + rkNumHtml(rkFmt(x.o)) + "</span></span>" +
+          '<span class="rk-dpct">−' + Math.max(1, Math.round(x.r * 100)) + "%</span></div>";
+      }).join("");
+    } else {
+      var st = raceStartSecOf(k), now = nowSec(), t = st === null ? null : st - DROPMIN * 60;
+      var note = rows ? "下落なし" : t !== null && now < t ? "まだ" : t !== null && now <= t + DROP_GRACE + 60 ? "集計中" : "記録なし";
+      body = '<div class="rk-dnote">' + note + "</div>";
+    }
+    return '<div class="rk-col rk-drop">' + (noHead ? "" : '<div class="rk-dhead">発走' + DROPMIN + "分前から下落</div>") + body + "</div>";
+  }
   /* 🧪§110（10/1 Naoto・場面1〜15で確定）①2人配信で、どちらの枠に・どのレースの3連単人気順を出すか。
      T＝出走表のレース（トークのレース）／Lk・Rk＝左右の人の①に出ているレース（note予想で買目なしも「入力あり」）。
      返り＝{a, b}：null（出さない）｜{t:"full", k, from}（枠全面に from+1〜from+18・6段×3列）｜{t:"half", k}（左に買目・右に1〜9）｜{t:"split", ks}（左右に1〜9ずつ）
@@ -2212,6 +2276,22 @@
   var TKLABFIT = params.get("tklabfit") !== "0";
   if (TKLABFIT) document.documentElement.classList.add("tklabfit");
   function fitTkLab(lab, aw) {
+    fitTkLab0(lab, aw);
+    var hd = lab.nextElementSibling; // #75 下落の面の2段の札（元の札のすぐ後ろ・同じ場所に重ねる）
+    if (!hd || !hd.classList.contains("rk-swhd")) return;
+    // 元の札は下落の面のあいだ消える（同じ時計で）＝それぞれの札が自分の文字ぴったりの箱（12/22 Naoto「名古屋は箱が右まで伸びてる」）
+    lab.classList.add("rk-swlab");
+    lab.style.setProperty("--swd", hd.style.getPropertyValue("--swd")); lab.style.setProperty("--swms", hd.style.getPropertyValue("--swms"));
+    var lcs = getComputedStyle(lab);
+    hd.style.left = lab.offsetLeft + "px"; hd.style.top = lab.offsetTop + "px";
+    hd.style.backgroundColor = lcs.backgroundColor; hd.style.borderRadius = lcs.borderRadius;
+    hd.style.fontSize = lcs.fontSize; hd.style.fontWeight = lcs.fontWeight; hd.style.color = lcs.color; hd.style.fontFamily = lcs.fontFamily;
+    for (var j = 0; j < 3 && aw > 0 && hd.offsetWidth > aw; j++) {
+      var cur = parseFloat(getComputedStyle(hd).fontSize) || 26;
+      hd.style.fontSize = Math.max(cur * 0.6, cur * aw / hd.offsetWidth - 0.5).toFixed(1) + "px";
+    }
+  }
+  function fitTkLab0(lab, aw) {
     lab.style.fontSize = "";
     if (!(aw > 0) || lab.offsetWidth <= aw) return;
     var fs0 = parseFloat(getComputedStyle(lab).fontSize) || 26, fs = fs0;
@@ -2241,6 +2321,30 @@
     if (prev) t.style.transform = "scale(" + prev + ")";
     var ah = band.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0) - labH;
     // offsetWidth/Height＝表そのものの大きさ（scrollWidth は確定の「キラン」の✦＝はみ出す飾りまで含み、キラン中の1秒だけ縮んでいた・9/29 Naoto「確定のあとピクッ」）
+    if (t.classList.contains("rk-sw")) { // #75
+      t.style.transform = ""; t.style.width = "100%"; t.style.height = "100%"; // 2つの面＝区画いっぱい（それぞれ真ん中に置く）
+      if (!(aw > 0 && ah > 0)) return;
+      var pa = t.querySelector(".rk-swa > .rk-odds"), pbw = t.querySelector(".rk-swb"), pb = pbw && pbw.querySelector(".rk-odds"), dv = pb && pb.querySelector(".rk-dv");
+      if (!pa || !(pa.offsetWidth > 0 && pa.offsetHeight > 0)) return;
+      // 人気順の面＝本番とまったく同じ縮尺（12/22 Naoto「人気順の表が小さくなるのはダメ」）
+      var sA = Math.min(1.6, aw / pa.offsetWidth, ah / pa.offsetHeight);
+      pa.style.transformOrigin = "center center"; pa.style.transform = "scale(" + sA.toFixed(3) + ")";
+      if (!pb) return;
+      // 下落の面＝買目の札は人気順と同じ縮尺（12/22 Naoto「買目の大きさは裏のオッズ表とそろえて」）。
+      //   入らないときは、札以外（番号・倍率・%）の字と行の間を詰める（--dk＝字の倍率・--dg＝行の間）。それでも入らなければ最後に面ごと縮める
+      var hd = band.querySelector(".rk-swhd"), labEl = band.querySelector(".tk-rk-lab");
+      var over = hd && labEl ? Math.max(0, hd.offsetHeight - labEl.offsetHeight - 6) : 0; // 2段の見出しが下へはみ出す分＝下落の面はその下から
+      pbw.style.paddingTop = over + "px";
+      var ahB = ah - over, dk = 1, dg = 10;
+      if (dv) {
+        pb.style.setProperty("--dk", "1"); pb.style.setProperty("--dg", "10px"); // 列が2つでも同じ字・同じ行の間（pb に置いて受け継がせる）
+        for (var q = 0; q < 25 && pb.offsetWidth * sA > aw && dk > 0.6; q++) { dk = Math.max(0.6, dk - 0.02); pb.style.setProperty("--dk", dk.toFixed(2)); }
+        for (q = 0; q < 10 && pb.offsetHeight * sA > ahB && dg > 2; q++) { dg = Math.max(2, dg - 1); pb.style.setProperty("--dg", dg + "px"); }
+      }
+      var sB = Math.min(sA, aw / pb.offsetWidth, ahB / pb.offsetHeight);
+      pb.style.transformOrigin = "center center"; pb.style.transform = "scale(" + sB.toFixed(3) + ")";
+      return;
+    }
     var w = t.offsetWidth, h = t.offsetHeight;
     if (!(aw > 0 && ah > 0 && w > 0 && h > 0)) return;
     var s = Math.min(1.6, aw / w, ah / h).toFixed(3);
@@ -2619,13 +2723,14 @@
       var g = byJo[jo];
       var sentAt = now;
       g.races.forEach(function (r) { oddsPending[g.name + "|" + r] = sentAt; });
-      window.Sync.fetchOdds(jo, g.races).then(function (res) {
+      window.Sync.fetchOdds(jo, g.races, DROP ? DROPMIN : 0).then(function (res) {
         oddsSlowCheck(sentAt);
         var changed = false;
         g.races.forEach(function (r) {
           var k = g.name + "|" + r, d = res[r];
           if (oddsPending[k] === sentAt) delete oddsPending[k]; // 時間切れ後に送り直した分の印は消さない
           if (d && d.o && JSON.stringify(d.o) !== JSON.stringify((oddsData[k] || {}).o)) changed = true;
+          if (d && d.b && !(oddsData[k] || {}).b) changed = true; // #75 起点が届いた
           // 最終に変わった瞬間（§35）＝このページで最終前の値を見ていたレースだけ光らせる（読み直し直後から最終なら金色だけ）
           if (d && d.o && d.fin && oddsData[k] && !oddsData[k].fin) { odFinAt[k] = Date.now(); changed = true; }
           if (d && d.o) oddsData[k] = d;
@@ -2638,6 +2743,32 @@
       });
     });
   }
+  /* #75 全レースの発走◯分前に1回だけオッズを取りに行く＝GAS がそれを起点として覚える（配信者がそのレースを画面に出していなくても） */
+  var dropAsked = {}, dropAskDate = "";
+  function dropPrefetch() {
+    if (!DROP || !ODDS || !timetable || !window.Sync || !window.Sync.fetchOdds) return;
+    if (timetable.date !== dropAskDate) { dropAsked = {}; dropAskDate = timetable.date; }
+    var now = nowSec(), byJo = {}, nameOf = {};
+    (timetable.venues || []).forEach(function (tv) {
+      if (!tv.joCode) return;
+      nameOf[tv.joCode] = tv.name;
+      (tv.races || []).forEach(function (r) {
+        var st = timeToSec(r.start), k = tv.name + "|" + r.no;
+        if (st === null || dropAsked[k] === "ok" || (oddsData[k] && oddsData[k].b)) return;
+        var t = st - DROPMIN * 60;
+        if (now < t || now > t + DROP_GRACE - 10) return;
+        if (dropAsked[k] && now - dropAsked[k] < 30) return; // 取れるまで30秒おきに（受付の2分のあいだ・1回の失敗で「記録なし」にしない）
+        dropAsked[k] = now;
+        (byJo[tv.joCode] = byJo[tv.joCode] || []).push(r.no);
+      });
+    });
+    Object.keys(byJo).forEach(function (jo) {
+      for (var i = 0; i < byJo[jo].length; i += 4) window.Sync.fetchOdds(jo, byJo[jo].slice(i, i + 4), DROPMIN).then(function (res) {
+        Object.keys(res || {}).forEach(function (no) { if (res[no] && res[no].b) dropAsked[nameOf[jo] + "|" + no] = "ok"; });
+      }).catch(function () {});
+    });
+  }
+  if (DROP) setInterval(dropPrefetch, 15000);
   /** 🆕10/27 返事に10秒より長くかかった＝GASが混んでいる→かかった時間だけ次のオッズ取得を空ける */
   function oddsSlowCheck(sentAt) {
     var took = Date.now() - sentAt;
@@ -4857,8 +4988,36 @@
           tkJoinScale(); // §135 この枠が人気順でなくなったら「つなげる」を外す
           var tkSpec = TKRK && rc && TALKAUTO && seats.a && seats.b ? tkOddsPlan(key, talkKeysOf(seats.a), talkKeysOf(seats.b))[slot] : null;
           var tkOddsCol = function (k, from, count, perCol) { // オッズの区画＝札（場R 3連単オッズ）＋表
-            var h = rankOddsHtml(k, from, count, perCol);
-            return h ? '<div class="race-col-head tk-rk-lab">' + esc(keyLabel(k)) + gradeBadge(k.split("|")[0]) + girlsBadge(k.split("|")[0], k.split("|")[1]) + ' <span class="tk-rk-sub">' + tkSubText(count) + '</span></div><div class="rk-box">' + h + "</div>" : "";
+            var dropOn = DROP && !from && count === 18 && DROPFULL === "b", dropSub = null; // #75 枠全面（1〜18）＝&dropfull=b のときだけ旧B案（人気順12＋下落の列）
+            var h = rankOddsHtml(k, from, dropOn ? DROPRK : count, perCol);
+            if (h && dropOn) h = h.replace(/<\/div>$/, dropColHtml(k) + "</div>"); // #75 人気順の右に下落の列
+            // #75 1/1（2人とも予想なし＝左1〜18・右19〜36）＝&dropone=c のとき：左は人気順1〜18のまま（切り替えない）・右の19〜36の場所に下落12（2列×6）をずっと出す
+            var oneOne = DROP && DROPONE === "c" && count === 18 && seats.a && seats.b && (function () { var pl = tkOddsPlan(key, talkKeysOf(seats.a), talkKeysOf(seats.b)); return pl.b && pl.b.t === "full" && pl.b.from === 18; })();
+            if (oneOne && from === 18) {
+              h = dropRows(k) ? '<div class="rk-odds rk-lr rk-one"><div class="rk-lrr"><div class="rk-lrhd">発走' + DROPMIN + '分前からの下落</div><div class="rk-odds rk-dstack rk-dcols">' + dropColHtml(k, true, 2, DROPFULLN) + "</div></div></div>" : h;
+            }
+            if (DROP && !from && count === 18 && DROPFULL === "lr") { // #75 1/2＝左半分に人気順1〜9・右半分に下落7（切り替えなし）
+              var lrL = rankOddsHtml(k, 0, 9, 9);
+              h = lrL ? '<div class="rk-odds rk-lr">' + lrL + '<div class="rk-lrr"><div class="rk-lrhd">発走' + DROPMIN + '分前からの下落</div><div class="rk-odds rk-dstack">' + dropColHtml(k, true) + "</div></div></div>" : "";
+            }
+            if (DROP && !from && !oneOne && (count === 9 || (count === 18 && DROPFULL === "s"))) { // #75 1/2の区画（枠全面）も切り替え（12/22 Naoto「次は1/2」）／1/4の区画（右半分・左右分割）＝&drophalf=a 人気順1〜3の下に下落／b 人気順1〜9の右に下落／c 下落だけ
+              if (DROPHALF === "s" || count === 18) { // 12/22 Naoto 決定＝切り替え（人気順1〜9 ⇔ 下落5）。時計に合わせた位相＝描き直しても続きから
+                var swRows = dropRows(k);
+                if (h && swRows && swRows.length) {
+                  var swSt = "--swd:" + -(Date.now() % DROPSW_MS) + "ms;--swms:" + DROPSW_MS + "ms";
+                  h = '<div class="rk-odds rk-sw" style="' + swSt + '"><div class="rk-swp rk-swa">' + h + '</div><div class="rk-swp rk-swb"><div class="rk-odds rk-dstack' + (count === 18 && DROPFULLCOLS > 1 ? " rk-dcols" : "") + '">' + (count === 18 ? dropColHtml(k, true, DROPFULLCOLS, DROPFULLN) : dropColHtml(k, true)) + '</div></div><div class="rk-swbar"></div></div>'; // 残り時間の線（12/22 Naoto「枠の一番下」）
+                  // 見出し（12/22 Naoto）＝人気順の面は本番と同じ1行の札のまま。下落の面は同じ札の上に2段の札を重ねる（1段目＝場 R・2段目＝灰色の「発走◯分前からの下落」）
+                  //   重ねた札は下へはみ出す（表の上の空き）＝札の場所の高さは変わらない＝人気順の面の表は動かない
+                  // 1/2（count 18）は横に余裕がある＝見出しを改行せず1行に（12/22 Naoto「1/2の時は見出しは改行しない方がいい」）
+                  dropSub = '<span class="rk-swhd' + (count === 18 ? " rk-swhd-1l" : "") + '" style="' + swSt + '"><span class="rk-swhd1">' + esc(keyLabel(k)) + gradeBadge(k.split("|")[0]) + girlsBadge(k.split("|")[0], k.split("|")[1]) +
+                    '</span><span class="rk-swhd2">発走' + DROPMIN + "分前からの下落</span></span>";
+                }
+              }
+              else if (DROPHALF === "b") h = h ? h.replace(/<\/div>$/, dropColHtml(k) + "</div>") : "";
+              else if (DROPHALF === "c") h = h ? '<div class="rk-odds rk-dstack">' + dropColHtml(k) + "</div>" : "";
+              else { var r3 = rankOddsHtml(k, 0, DROPHALFRK, DROPHALFRK); h = r3 ? r3.replace(/^<div class="rk-odds/, '<div class="rk-odds rk-dstack').replace(/<\/div>$/, dropColHtml(k) + "</div>") : ""; }
+            }
+            return h ? '<div class="race-col-head tk-rk-lab">' + esc(keyLabel(k)) + gradeBadge(k.split("|")[0]) + girlsBadge(k.split("|")[0], k.split("|")[1]) + ' <span class="tk-rk-sub">' + tkSubText(count) + '</span></div>' + (dropSub || "") + '<div class="rk-box">' + h + "</div>" : "";
           };
           var tkHalf = ""; // 1場の人の右半分に出すオッズ（下の通常描画で左に買目を置く）
           if (tkSpec && tkSpec.t === "half") tkHalf = tkOddsCol(tkSpec.k, 0, 9, 9);
@@ -5063,12 +5222,21 @@
           // 10/1 Naoto「2人とも予想なしで18番人気まで出すときは、間の線と右上の『3連単オッズ』はいらない」→「1人配信で予想なしと同じ見た目に」
           //   ＝右のパネルを隠し（CSS body.rk-merge）、左のパネルが横いっぱいになって1〜18番人気。&rkmerge=0 で旧（左1〜9・右10〜18）
           if (rkMerge && rkHtml) document.body.classList.add(bp === "kband-" ? "rk-merge-tk" : "rk-merge");
+          // ✅12/22 Naoto＝1/1は切り替え・見出しは白字のまま（人気順と同じ）。1/2（片方だけ予想なし＝帯の半分に1〜9）も同じ切り替え（下落6＝2列×3）
+          // ③レース展開（kband-）も同じ切り替え（12/22 Naoto「③から見本」）＝1/1（1〜24）・1/2（1〜18）とも下落12（2列×6）・見出しは長いまま（③の見出しは広い）
+          var rcKb = bp === "kband-";
+          var rcDrop = DROP && (bp === "band-" || rcKb) && rkHtml && !rkFrom && dropRows(k) ? (rcKb ? (KBDROP ? "sw" : "") : rkMerge ? RACEONE : rkCount === 9 ? "sw" : "") : ""; // #75
+          if (rcDrop === "lr") rkHtml = '<div class="rk-odds rk-lr">' + rankOddsHtml(k, 0, 9) + '<div class="rk-odds rk-dstack rk-dcols">' + dropColHtml(k, true, 2, 3) + "</div></div>";
+          var rcSwSt = "--swd:" + -(Date.now() % DROPSW_MS) + "ms;--swms:" + DROPSW_MS + "ms";
+          if (rcDrop === "sw") rkHtml = '<div class="rk-odds rk-sw" style="' + rcSwSt + '"><div class="rk-swp rk-swa">' + rkHtml + '</div><div class="rk-swp rk-swb"><div class="rk-odds rk-dstack rk-dcols">' + (rcKb ? dropColHtml(k, true, 2, 6) : dropColHtml(k, true, rkMerge ? 4 : RACEHALFCOLS, 3)) + '</div></div><div class="rk-swbar"></div></div>';
           band.classList.toggle("rk-on", !!rkHtml);
           // 見出しも「〇〇 予想」→「3連単オッズ」・メンバーカラー→灰色（9/29 Naoto）。投資/回収は隠す（.rk-head）。
           // 名前・色は上の見出し処理が毎回描き直す＝予想を入れ始めたら次の描画で元に戻る
           bandHead.classList.toggle("rk-head", !!rkHtml);
           if (rkHtml) {
-            if (bandName) bandName.textContent = RKSUB === "1" || (RKSUB === "2" && rkCount > 9) ? "3連単オッズ人気順" : RKSUB === "2" ? "3連単人気順" : "3連単オッズ"; // 🧪10/1 Naoto（①§113と同じ文言に）＝手元だけ &rksub=1（全部長く）｜2（1〜18の1つの表だけ長く・半分は「3連単人気順」）
+            if (bandName) bandName.textContent = RKSUB === "1" || (RKSUB === "2" && rkCount > 9) ? "3連単オッズ人気順" : RKSUB === "2" ? "3連単人気順" : "3連単オッズ";
+            if (bandName && rcDrop === "sw") bandName.innerHTML = '<span class="rk-swt rk-rcsw" style="' + rcSwSt + '"><span class="rk-swa">' + esc(bandName.textContent) + '</span><span class="rk-swb">' + (rkMerge || rcKb ? "発走" + DROPMIN + "分前からの下落" : DROPMIN + "分前から下落") + '</span></span>'; // #75 1/2は見出しの幅が狭い（長いと右の並びが縮む）＝短く
+            if (bandName && rcDrop === "lr") bandName.textContent = "3連単人気順・" + DROPMIN + "分前からの下落"; // #75 // 🧪10/1 Naoto（①§113と同じ文言に）＝手元だけ &rksub=1（全部長く）｜2（1〜18の1つの表だけ長く・半分は「3連単人気順」）
             bandHead.style.background = RK_GRAY;
             if (bandHead.parentElement) bandHead.parentElement.style.borderColor = RK_GRAY;
             fitBandHead(bandHead);
@@ -5456,7 +5624,7 @@
   if (SL3) SL2_COLS = SL2_COLS.slice(0, 3);
   /* #59（12/14 Naoto）出走表の右の3列ぶんを時間差で切り替える。&slrot=0 で旧（S H B だけ） */
   var SLROT = SL3 && params.get("slrot") !== "0";
-  var SLROT_SEC = Math.max(2, +params.get("slrotsec") || 12);
+  var SLROT_SEC = Math.max(2, +params.get("slrotsec") || 15); // 12/22 Naoto 12→15秒（#75 と一緒に）
   var SLROT_FIX = params.get("slface");
   var SLROT_KINDS = [SL2_COLS.slice(0, 3), [{ i: 0, h: "逃" }, { i: 1, h: "捲" }, { i: 2, h: "差" }, { i: 3, h: "マ" }], [{ i: 7, h: "勝率", r: 1 }, { i: 8, h: "2連", r: 1 }, { i: 9, h: "3連", r: 1 }]];
   var SLROT_FACES = [];
@@ -5726,10 +5894,15 @@ if (HJ64) document.documentElement.classList.add("hj64");
     var rk = rankOddsHtml(k, 0, SOLOODDS, Math.ceil(SOLOODDS / 2));
     if (!rk) return false; // オッズ取得待ち＝出走表のまま（届いたら renderPreds から描き直す）
     // 10/4 Naoto＝タイトル帯は灰色の地に黒文字・大きく・文言は「3連単オッズ人気順」（枠に余裕がある）
-    var html = '<div class="stc-hd stc-rkhd"><b class="stc-vr">' + esc(vName + " " + rNo + "R") + '</b><span class="stc-rklab">3連単オッズ人気順</span></div>' +
+    var soSw = DROP && SOLODROP && dropRows(k), soSt = "--swd:" + -(Date.now() % DROPSW_MS) + "ms;--swms:" + DROPSW_MS + "ms"; // #75
+    if (soSw) rk = '<div class="rk-odds rk-sw" style="' + soSt + '"><div class="rk-swp rk-swa">' + rk + '</div><div class="rk-swp rk-swb"><div class="rk-odds rk-dstack">' + dropColHtml(k, true, 1, SOLODROPN) + '</div></div><div class="rk-swbar"></div></div>';
+    var html = '<div class="stc-hd stc-rkhd"><b class="stc-vr">' + esc(vName + " " + rNo + "R") + '</b><span class="stc-rklab">' +
+      (soSw ? '<span class="rk-swt rk-rcsw" style="' + soSt + '"><span class="rk-swa">3連単オッズ人気順</span><span class="rk-swb">発走' + DROPMIN + "分前からの下落</span></span>" : "3連単オッズ人気順") + "</span></div>" +
       '<div class="stc-rkbody">' + rk + "</div>";
+    if (soSw) html = html.replace(/--swd:-?\d+ms/g, "--swd:0ms"); // data-rkh の比べ直しで毎回描き直さない（位相は下の style で時計に合わせる）
     boxes.forEach(function (b) {
       if (b.getAttribute("data-rkh") !== html) { b.setAttribute("data-rkh", html); b.innerHTML = html; }
+      if (soSw) Array.prototype.forEach.call(b.querySelectorAll(".rk-sw, .rk-rcsw"), function (e) { e.style.setProperty("--swd", -(Date.now() % DROPSW_MS) + "ms"); }); // #75 時計に合わせた位相
       b.classList.add("stc-rk");
       var body = b.querySelector(".stc-rkbody");
       fitRankOdds(body);
