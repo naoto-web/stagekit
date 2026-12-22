@@ -1170,3 +1170,23 @@ html.theme-light #pred-narabi.pn-market .ol-odds { color: #9a6b0a; }
 /* #21（11/19 Naoto）競りの印＝紫の「競」（補充の橙・欠車の灰と同じ形）。&rcseric=blue で青 */
 .rc .rc-hoju.rc-seri { background: #7c3aed; }
 html.rcseri-blue .rc .rc-hoju.rc-seri { background: #2563eb; }
+
+/* 買目のオッズ変動（12/22 Naoto）＝カードのいちばん下・1点1行・列は縦にそろえる */
+#pred-forms .pf-move { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #9a9ea6; font-variant-numeric: tabular-nums; }
+#pred-forms .mv-cap { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+#pred-forms .mv-cap small { font-size: 12px; font-weight: 400; }
+#pred-forms .mv-row { display: flex; align-items: center; height: 30px; white-space: nowrap; font-size: 17px; }
+#pred-forms .mv-combo { display: inline-flex; gap: 3px; margin-right: 6px; }
+#pred-forms .mv-combo .pn-car { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1px solid transparent; border-radius: 4px; font-size: 15px; font-weight: 800; font-style: normal; }
+#pred-forms .mv-combo .pn-car.c1 { border-color: #9a9ea6; }
+#pred-forms .mv-combo { flex: none; width: 78px; }
+#pred-forms .mv-head { height: 24px; color: #374151; }
+#pred-forms .mv-head .mv-from { display: flex; justify-content: flex-end; }
+#pred-forms .mv-head span span { font-size: 14px; font-weight: 700; color: #374151; }
+#pred-forms .mv-from, #pred-forms .mv-arr, #pred-forms .mv-to, #pred-forms .mv-mk { flex: none; }
+#pred-forms .mv-from { width: 3.6em; text-align: right; color: #6b7280; }
+#pred-forms .mv-arr { width: 1.6em; text-align: center; color: #6b7280; }
+#pred-forms .mv-to { width: 3.4em; text-align: right; font-weight: 800; }
+#pred-forms .mv-mk { width: 1.5em; text-align: center; font-size: 13px; }
+#pred-forms .mv-row.dn .mv-to, #pred-forms .mv-row.dn .mv-mk { color: #dc2626; }
+#pred-forms .mv-row.up .mv-to, #pred-forms .mv-row.up .mv-mk { color: #1d4ed8; }

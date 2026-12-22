@@ -1343,20 +1343,70 @@
   }
   window.addEventListener("resize", alignAssist);
   var conOdds = {}, conOddsAt = {}, conOddsPending = {}, conOddsEnd = {};
+  /* 買目のオッズ変動（12/22 Naoto）＝カードのいちばん下に、自分の買目を1点ずつに分けて「20分前 → 今」を今のオッズの低い順に縦1列。
+     起点は OBS の下落の表と同じ（GAS が覚えている発走20分前のオッズ）。下がった＝赤▼／上がった＝青▲（OBS の動きの色と同じ）。&oddsmove=0 で出さない */
+  var ODDSMOVE = params.get("oddsmove") !== "0";
+  var MOVEMIN = 20;
+  var conOddsBase = {}; // conOddsBase[レースのキー] = 発走20分前のオッズ
+  /** 点線の高さを左右のカードでそろえる（合計の行が片方だけ折り返してもずれない）。上端が同じ＝横に並んでいるカードだけ */
+  function alignMove() {
+    var ds = Array.prototype.slice.call(document.querySelectorAll("#pred-forms .pf-move")), g = {};
+    ds.forEach(function (d) { d.style.marginTop = ""; });
+    ds.forEach(function (d) {
+      var ct = d.closest(".pred-form").getBoundingClientRect().top, t = Math.round(ct);
+      (g[t] = g[t] || []).push({ d: d, top: d.getBoundingClientRect().top - ct });
+    });
+    Object.keys(g).forEach(function (t) {
+      var mx = Math.max.apply(null, g[t].map(function (x) { return x.top; }));
+      g[t].forEach(function (x) { if (mx - x.top > 0.5) x.d.style.marginTop = (8 + mx - x.top) + "px"; });
+    });
+  }
+  window.addEventListener("resize", alignMove);
+  function oddsMoveHtml(parsed, odds, key) {
+    if (!ODDSMOVE || !odds) return "";
+    var base = conOddsBase[key] || null, seen = {}, rows = [];
+    parsed.lines.forEach(function (l) {
+      if (!l.ok || l.cut || l.allDup || l.type !== "3連単") return;
+      l.combos.forEach(function (c) {
+        var k = c.join("");
+        if (seen[k]) return; // かぶり目は1回だけ
+        seen[k] = true;
+        rows.push({ k: k, o: odds[k] > 0 ? odds[k] : null, b: base && base[k] > 0 ? base[k] : null });
+      });
+    });
+    if (!rows.length) return "";
+    rows.sort(function (x, y) { return (x.o || 1e9) - (y.o || 1e9) || (x.k < y.k ? -1 : 1); });
+    var fmt = function (v) { return v ? window.Keirin.oddsInt(v) : "ー"; };
+    var note = "";
+    if (!base) {
+      var st = raceStartSecOf(key);
+      note = st !== null && nowSec() < st - MOVEMIN * 60 ? "発走" + MOVEMIN + "分前から変動が出ます" : st !== null && nowSec() < st - MOVEMIN * 60 + 180 ? "集計中…" : MOVEMIN + "分前の記録なし";
+    }
+    return '<div class="pf-move">' + (base ? '<div class="mv-row mv-head"><span class="mv-combo"></span><span class="mv-from"><span>発走' + MOVEMIN + '分前</span></span><span class="mv-arr">→</span><span class="mv-to">今</span><span class="mv-mk"></span></div>' : '<div class="mv-cap">今のオッズ<small>（' + note + "）</small></div>") +
+      rows.map(function (x) {
+        var d = x.o && x.b ? (x.o < x.b ? "dn" : x.o > x.b ? "up" : "eq") : "";
+        return '<div class="mv-row ' + d + '"><span class="mv-combo">' + x.k.split("").map(function (n) { return '<i class="pn-car c' + n + '">' + n + "</i>"; }).join("") + "</span>" +
+          (base ? '<span class="mv-from">' + fmt(x.b) + '</span><span class="mv-arr">→</span>' : "") +
+          '<span class="mv-to">' + fmt(x.o) + "</span>" +
+          (base ? '<span class="mv-mk">' + (d === "dn" ? "▼" : d === "up" ? "▲" : "") + "</span>" : "") + "</div>";
+      }).join("") + "</div>";
+  }
   function ensureConOdds(key, force) {
     if (!CON_ODDS || !key || conOddsPending[key]) return;
     if (!force && conOddsAt[key] && Date.now() - conOddsAt[key] < 25000) return;
     var p = key.split("|"), jo = joCodeOfName(p[0]);
     if (!jo || !+p[1]) return;
     conOddsPending[key] = true;
-    window.Sync.fetchOdds(jo, [+p[1]]).then(function (res) {
+    window.Sync.fetchOdds(jo, [+p[1]], ODDSMOVE ? MOVEMIN : 0).then(function (res) {
       delete conOddsPending[key];
       conOddsAt[key] = Date.now();
       var d = res[+p[1]];
       if (!d || !d.o) return;
+      var baseNew = !!(d.b && d.b.o) && !conOddsBase[key]; // 起点が届いた＝オッズが同じでも描き直す
+      if (d.b && d.b.o) conOddsBase[key] = d.b.o;
       var endChanged = !!d.end !== !!conOddsEnd[key];
       conOddsEnd[key] = !!d.end; // 締切済みか＝払戻の自動記入（§46）はこれが立っているときだけ
-      if (!endChanged && JSON.stringify(d.o) === JSON.stringify(conOdds[key] || null)) return;
+      if (!endChanged && !baseNew && JSON.stringify(d.o) === JSON.stringify(conOdds[key] || null)) return;
       conOdds[key] = d.o;
       if (resultKey() === key) refreshAutoPayouts();
       if (predKey() !== key) return;
@@ -1520,6 +1570,7 @@
       html += '<div class="unit-warn">⚠ 「俺たち目」が入力されていません（買い目だけの表示はOK・レースまでに入力→保存）</div>';
     }
     html += assistHtml(parsed, odds, cars, window.Derive.absentOf(state, key), key, racerId, rcNow ? rcNow.name : racerId); // §179 買目アシスト（いちばん下）
+    html += oddsMoveHtml(parsed, odds, key);
     form.querySelector(".pf-total").innerHTML = html;
     aiBind(form.querySelector(".pf-total"), key);
     var det = form.querySelector(".pf-assist");
@@ -1530,6 +1581,7 @@
       document.querySelectorAll("#pred-forms .pf-assist").forEach(function (x) { if (x.open !== v) x.open = v; });
       try { localStorage.setItem(ASSIST_LS, v ? "1" : "0"); } catch (e) {}
     });
+    alignMove();
     alignAssist(); // §179 参考ブロックの上端をカード同士でそろえる（片方だけ合計の行が折り返しても点線の高さが同じ）
     form.classList.toggle("dirty", dirty);
   }
