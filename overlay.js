@@ -2336,6 +2336,7 @@
       var over = hd && labEl ? Math.max(0, hd.offsetHeight - labEl.offsetHeight - 6) : 0; // 2段の見出しが下へはみ出す分＝下落の面はその下から
       pbw.style.paddingTop = over + "px";
       var ahB = ah - over, dk = 1, dg = 10;
+      pb.style.columnGap = ""; pb.style.paddingLeft = pb.style.paddingRight = ""; // 均等割り（下）を外してから測る
       if (dv) {
         pb.style.setProperty("--dk", "1"); pb.style.setProperty("--dg", "10px"); // 列が2つでも同じ字・同じ行の間（pb に置いて受け継がせる）
         for (var q = 0; q < 25 && pb.offsetWidth * sA > aw && dk > 0.6; q++) { dk = Math.max(0.6, dk - 0.02); pb.style.setProperty("--dk", dk.toFixed(2)); }
@@ -2343,6 +2344,13 @@
       }
       var sB = Math.min(sA, aw / pb.offsetWidth, ahB / pb.offsetHeight);
       pb.style.transformOrigin = "center center"; pb.style.transform = "scale(" + sB.toFixed(3) + ")";
+      // 列が2つ以上＝余った横幅を「左の余白・列の間・右の余白」に均等に配る（12/22 Naoto「真ん中のスペースがせまい・均等に」）。大きさ（sB）は変えない
+      if (pb.classList.contains("rk-dcols")) {
+        var dcs = [].filter.call(pb.children, function (c) { return c.classList.contains("rk-col"); }), dsum = 0;
+        dcs.forEach(function (c) { dsum += c.offsetWidth; });
+        var slot = Math.floor((aw / sB - dsum) / (dcs.length + 1)) - 1;
+        if (dcs.length > 1 && slot > 18) { pb.style.columnGap = slot + "px"; pb.style.paddingLeft = pb.style.paddingRight = slot + "px"; }
+      }
       return;
     }
     var w = t.offsetWidth, h = t.offsetHeight;
