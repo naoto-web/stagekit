@@ -5116,6 +5116,8 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
    下落の面＝同じ札の上に2段の札を重ねる（1段目＝場 R・2段目＝灰色の「発走◯分前からの下落」・札は少し大きめ）。
    重ねた札は absolute＝下へはみ出しても元の札の高さは変わらない＝表は動かない。地の色と角は元の札から受け継ぐ */
 .talk-band .buy-line .tk-rk-col:has(> .rk-swhd) { position: relative; }
+/* 1/2（枠全面）は区画＝.buy-line そのもの。締切で .rc-closed が付くと position が static→relative に変わり、見出しの基準がずれて1行目に重なっていた（12/22 小松島1R）＝はじめから relative にそろえる */
+.talk-band .buy-line.tk-rk:has(> .rk-swhd) { position: relative; }
 .talk-band .buy-line .tk-rk-lab.rk-swlab { animation: rkSwA var(--swms) linear infinite; animation-delay: var(--swd); }
 .talk-band .buy-line .rk-swhd { position: absolute; left: 0; top: 0; z-index: 2; box-sizing: border-box;
   display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap;
