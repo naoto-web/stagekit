@@ -2132,7 +2132,7 @@
   var DROPPOOL = Math.max(5, +params.get("droppool") || 50);
   var DROPRK = [6, 12, 18].indexOf(+params.get("droprk")) >= 0 ? +params.get("droprk") : 12; // 下落を出すときの人気順の数（12＝2列＝表を縮めない）
   var DROPHALF = /^[abcs]$/.test(params.get("drophalf") || "") ? params.get("drophalf") : "s";
-  var DROPSW_MS = Math.max(6, +params.get("dropsw") || 25) * 1000; // 切り替えの1周（人気順60%・下落40%＝15秒＋10秒・12/22 Naoto）
+  var DROPSW_MS = Math.max(6, +params.get("dropsw") || 35) * 1000; // 切り替えの1周（人気順20秒＋下落15秒＝35秒・12/22 12:25 Naoto「切り替わりが頻繁」・前は15秒＋10秒）
   var DROPFULL = /^(b|lr)$/.test(params.get("dropfull") || "") ? params.get("dropfull") : "s"; // 1/2（枠全面1〜18）＝既定は1/4と同じ切り替え（12/22 決定）・&dropfull=b で旧B案・lr＝左に人気順1〜9／右に下落7（不採用）
   var RACEHALFCOLS = Math.max(1, Math.min(3, +params.get("racehcols") || 2)); // ②の1/2の下落の面＝何列（×3行）
   var DROPSORT = params.get("dropsort") === "r" ? "r" : "o";
