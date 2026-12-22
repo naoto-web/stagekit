@@ -5147,9 +5147,9 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
 .talk-band .buy-line .rk-odds.rk-sw { position: relative; }
 .talk-band .buy-line .rk-sw > .rk-swbar { position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #14204a; transform-origin: left; transform: scaleX(0);
   animation: rkSwBar var(--swms) linear infinite; animation-delay: var(--swd); z-index: 1; }
-@keyframes rkSwBar { 0% { transform: scaleX(0); } 57.143% { transform: scaleX(1); } 57.144% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
-@keyframes rkSwA { 0% { opacity: 1; } 55.714% { opacity: 1; } 57.143% { opacity: 0; } 98.571% { opacity: 0; } 100% { opacity: 1; } }
-@keyframes rkSwB { 0% { opacity: 0; } 55.714% { opacity: 0; } 57.143% { opacity: 1; } 98.571% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes rkSwBar { 0% { transform: scaleX(0); } 50% { transform: scaleX(1); } 50.001% { transform: scaleX(0); } 100% { transform: scaleX(1); } }
+@keyframes rkSwA { 0% { opacity: 1; } 48.75% { opacity: 1; } 50% { opacity: 0; } 98.75% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes rkSwB { 0% { opacity: 0; } 48.75% { opacity: 0; } 50% { opacity: 1; } 98.75% { opacity: 1; } 100% { opacity: 0; } }
 .talk-band .buy-line .rk-drop .rk-dnote { grid-column: 1 / -1; font-size: 20px; color: #9ca3af; text-align: center; }
 
 /* #75 ②の下の帯（①と同じ形を写したもの） */
