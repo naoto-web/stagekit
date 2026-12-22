@@ -2144,6 +2144,7 @@
   var DROPFULLCOLS = Math.max(1, Math.min(2, +params.get("dropfcols") || 2)); // 1/2の下落の面＝何列（既定2）
   var DROPFULLN = Math.max(1, Math.min(9, +params.get("dropfn") || 6)); // 1列あたり何件（既定6＝2列で12件）
   var DROPHALFRK = Math.max(1, Math.min(6, +params.get("drophalfrk") || 3));
+  var DROPHI = Math.max(0, Math.min(90, +(params.get("drophi") || 40))) / 100; // 下落率がこれ以上の行は地を薄い赤（12/22 Naoto 案2・40%）・締切後は付けない・&drophi=0 で出さない
   var DROP_GRACE = 120; // GAS と同じ＝起点の時刻から2分以内に取れた値だけを起点にする
   function dropRows(k, n) {
     var d = oddsData[k];
@@ -2165,7 +2166,7 @@
         var mc = mine[x.c] || [];
         var mineAttr = mc.length ? " rk-mine" + (mc.length > 1 ? " rk-mine2" : "") + '" style="--mc1:' + mc[0] + ";--mc2:" + (mc[1] || mc[0]) +
           (mc.length > 1 ? ";animation-delay:-" + (Date.now() % RKMINE_CYCLE) + "ms" : "") : "";
-        return '<span class="rk-pair rk-drow' + mineAttr + '"><span class="rk-n' + (x.n <= 3 ? " rk-top" : "") + '">' + x.n + "</span>" +
+        return '<span class="rk-pair rk-drow' + (DROPHI > 0 && x.r >= DROPHI && !d.fin ? " rk-dbig" : "") + mineAttr + '"><span class="rk-n' + (x.n <= 3 ? " rk-top" : "") + '">' + x.n + "</span>" +
           '<span class="rk-chips chips">' + lineChips(x.c.split("").join("-"), false, null, true) + "</span>" +
           '<span class="rk-dfrom rk-num">' + rkNumHtml(rkFmt(x.b)) + '</span><span class="rk-darr">→</span>' +
           '<span class="rk-dto' + (d.fin ? " rk-dfin" : "") + '"><span class="rk-num">' + rkNumHtml(rkFmt(x.o)) + "</span></span></span>"; // 12/22 Naoto「−◯%はいらない」＝並びは下落率の大きい順のまま・%は出さない
