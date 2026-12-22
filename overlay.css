@@ -5096,8 +5096,7 @@ html.njc .tm-nj { font-weight: 700; }
 html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2f; }
 
 /* #75 発走◯分前からの下落トップ5（①の人気順の表の右の1列） */
-.talk-band .buy-line .rk-odds .rk-col.rk-drop { display: grid; grid-template-columns: auto auto auto auto; column-gap: 6px; row-gap: 3px; align-content: space-around; align-items: center;
-  background: #fff3f3; border-color: #f0c9c9; }
+.talk-band .buy-line .rk-odds .rk-col.rk-drop { display: grid; grid-template-columns: auto auto auto auto; column-gap: 6px; row-gap: 3px; align-content: space-around; align-items: center; } /* 地は人気順の表と同じ（場の色・締切後は灰色＝12/22 Naoto「見出しの色と合ってない・締め切ってるのにグレーにならない」・前は薄いピンク） */
 .talk-band .buy-line .rk-drop .rk-dhead { grid-column: 1 / -1; font-size: 19px; font-weight: 800; color: #b91c1c; line-height: 1.1; }
 .talk-band .buy-line .rk-drop .rk-dcell { display: contents; }
 .talk-band .buy-line .rk-drop .rk-dfrom { font-size: 20px; font-weight: 600; color: #6b7280; text-align: right; }
@@ -5137,8 +5136,8 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
 .talk-band .buy-line .rk-dv .rk-drow .rk-n { padding-left: 3px; }
 .talk-band .buy-line .rk-dv .rk-dto { padding-right: 3px; }
 /* 札以外の字は --dk 倍（区画に入らないとき JS が詰める・札の大きさは人気順の表と同じまま） */
-.talk-band .buy-line .rk-dv .rk-dfrom { font-size: calc(26px * var(--dk, 1)); font-weight: 600; color: #9ca3af; text-align: right; margin-left: 10px; } /* 12/22 Naoto「100倍台だと買目のバッジに寄りすぎ」＝札との間をあける */
-.talk-band .buy-line .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #9ca3af; text-align: center; }
+.talk-band .buy-line .rk-dv .rk-dfrom { font-size: calc(26px * var(--dk, 1)); font-weight: 600; color: #4b5563; text-align: right; margin-left: 10px; } /* 12/22 Naoto「100倍台だと買目のバッジに寄りすぎ」＝札との間をあける */
+.talk-band .buy-line .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #6b7280; text-align: center; }
 .talk-band .buy-line .rk-dv .rk-dto { font-size: calc(26px * var(--dk, 1)); text-align: right; }
 .talk-band .buy-line .rk-dv .rk-dpct { font-size: calc(24px * var(--dk, 1)); text-align: right; }
 .rk-swt > span { white-space: nowrap; }
@@ -5154,8 +5153,7 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
 
 /* #75 ②の下の帯（①と同じ形を写したもの） */
 /* #75 発走◯分前からの下落トップ5（①の人気順の表の右の1列） */
-.race-band .buy-line .rk-odds .rk-col.rk-drop { display: grid; grid-template-columns: auto auto auto auto; column-gap: 6px; row-gap: 3px; align-content: space-around; align-items: center;
-  background: #fff3f3; border-color: #f0c9c9; }
+.race-band .buy-line .rk-odds .rk-col.rk-drop { display: grid; grid-template-columns: auto auto auto auto; column-gap: 6px; row-gap: 3px; align-content: space-around; align-items: center; } /* 地は人気順の表と同じ（場の色・締切後は灰色＝12/22 Naoto「見出しの色と合ってない・締め切ってるのにグレーにならない」・前は薄いピンク） */
 .race-band .buy-line .rk-drop .rk-dhead { grid-column: 1 / -1; font-size: 19px; font-weight: 800; color: #b91c1c; line-height: 1.1; }
 .race-band .buy-line .rk-drop .rk-dcell { display: contents; }
 .race-band .buy-line .rk-drop .rk-dfrom { font-size: 20px; font-weight: 600; color: #6b7280; text-align: right; }
@@ -5195,8 +5193,8 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
 .race-band .buy-line .rk-dv .rk-drow .rk-n { padding-left: 3px; }
 .race-band .buy-line .rk-dv .rk-dto { padding-right: 3px; }
 /* 札以外の字は --dk 倍（区画に入らないとき JS が詰める・札の大きさは人気順の表と同じまま） */
-.race-band .buy-line .rk-dv .rk-dfrom { font-size: calc(26px * var(--dk, 1)); font-weight: 600; color: #9ca3af; text-align: right; margin-left: 10px; } /* 12/22 Naoto「100倍台だと買目のバッジに寄りすぎ」＝札との間をあける */
-.race-band .buy-line .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #9ca3af; text-align: center; }
+.race-band .buy-line .rk-dv .rk-dfrom { font-size: calc(26px * var(--dk, 1)); font-weight: 600; color: #4b5563; text-align: right; margin-left: 10px; } /* 12/22 Naoto「100倍台だと買目のバッジに寄りすぎ」＝札との間をあける */
+.race-band .buy-line .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #6b7280; text-align: center; }
 .race-band .buy-line .rk-dv .rk-dto { font-size: calc(26px * var(--dk, 1)); text-align: right; }
 .race-band .buy-line .rk-dv .rk-dpct { font-size: calc(24px * var(--dk, 1)); text-align: right; }
 .rk-swt > span { white-space: nowrap; }
@@ -5209,8 +5207,7 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
 
 /* #75 1人配信の空いた席のワイプ（.stc-rkbody）にも写す */
 /* #75 発走◯分前からの下落トップ5（①の人気順の表の右の1列） */
-.stc-rkbody .rk-odds .rk-col.rk-drop { display: grid; grid-template-columns: auto auto auto auto; column-gap: 6px; row-gap: 3px; align-content: space-around; align-items: center;
-  background: #fff3f3; border-color: #f0c9c9; }
+.stc-rkbody .rk-odds .rk-col.rk-drop { display: grid; grid-template-columns: auto auto auto auto; column-gap: 6px; row-gap: 3px; align-content: space-around; align-items: center; } /* 地は人気順の表と同じ（場の色・締切後は灰色＝12/22 Naoto「見出しの色と合ってない・締め切ってるのにグレーにならない」・前は薄いピンク） */
 .stc-rkbody .rk-drop .rk-dhead { grid-column: 1 / -1; font-size: 19px; font-weight: 800; color: #b91c1c; line-height: 1.1; }
 .stc-rkbody .rk-drop .rk-dcell { display: contents; }
 .stc-rkbody .rk-drop .rk-dfrom { font-size: 20px; font-weight: 600; color: #6b7280; text-align: right; }
@@ -5250,8 +5247,8 @@ html.njc .tm-nj.tm-last { background: #fff; color: #d32f2f; border-color: #d32f2
 .stc-rkbody .rk-dv .rk-drow .rk-n { padding-left: 3px; }
 .stc-rkbody .rk-dv .rk-dto { padding-right: 3px; }
 /* 札以外の字は --dk 倍（区画に入らないとき JS が詰める・札の大きさは人気順の表と同じまま） */
-.stc-rkbody .rk-dv .rk-dfrom { font-size: calc(26px * var(--dk, 1)); font-weight: 600; color: #9ca3af; text-align: right; margin-left: 10px; } /* 12/22 Naoto「100倍台だと買目のバッジに寄りすぎ」＝札との間をあける */
-.stc-rkbody .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #9ca3af; text-align: center; }
+.stc-rkbody .rk-dv .rk-dfrom { font-size: calc(26px * var(--dk, 1)); font-weight: 600; color: #4b5563; text-align: right; margin-left: 10px; } /* 12/22 Naoto「100倍台だと買目のバッジに寄りすぎ」＝札との間をあける */
+.stc-rkbody .rk-dv .rk-darr { font-size: calc(20px * var(--dk, 1)); color: #6b7280; text-align: center; }
 .stc-rkbody .rk-dv .rk-dto { font-size: calc(26px * var(--dk, 1)); text-align: right; }
 .stc-rkbody .rk-dv .rk-dpct { font-size: calc(24px * var(--dk, 1)); text-align: right; }
 .rk-swt > span { white-space: nowrap; }

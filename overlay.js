@@ -3955,7 +3955,8 @@
           if (cAt != null && nowSec() >= cAt) hit = el.classList.contains("sl-vr") ? "0" : 0;
         }
         // 人気順の表の地（.rk-col）も同じ色に＝①の区画（札 .tk-rk-lab のすぐ下の .rk-box）／空席ワイプ（同じカードの中）
-        var cols = el.classList.contains("tk-rk-lab") && el.nextElementSibling && el.nextElementSibling.classList.contains("rk-box") ? el.nextElementSibling.querySelectorAll(".rk-col")
+        var vcNx = el.nextElementSibling; if (vcNx && vcNx.classList.contains("rk-swhd")) vcNx = vcNx.nextElementSibling; // #75 下落の見出しを飛ばす
+        var cols = el.classList.contains("tk-rk-lab") && vcNx && vcNx.classList.contains("rk-box") ? vcNx.querySelectorAll(".rk-col")
           : el.classList.contains("stc-vr") && el.closest(".seat-card") ? el.closest(".seat-card").querySelectorAll(".rk-col") : [];
         Array.prototype.forEach.call(cols, function (c) { if (hit && hit !== "0") c.setAttribute("data-vcb", hit); else c.removeAttribute("data-vcb"); });
         // 出走表は見出しの帯ごと色を付ける（.sl-vr の2つ上＝見出しの帯）／空席ワイプは札の帯（.stc-hd）ごと
