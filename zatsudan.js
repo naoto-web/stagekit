@@ -180,6 +180,7 @@
       cmNext = Date.now() + cmGap;
       var i = cmQueue.shift(), e = el("div", "z-c", String(i.t));
       e.setAttribute("data-id", i.id);
+      if (Array.from(String(i.t)).length > 60) e.className += " z-long";   // ②は枠が低いので、長いものだけ字を小さくする
       if (conf && conf.flash === true) {                      // 出た瞬間だけ黄色
         e.className += " z-new";
         setTimeout(function () { e.classList.remove("z-new"); }, 3000);
@@ -287,7 +288,7 @@
     ".z-talk .z-stats{left:1512px;top:96px;width:400px;height:976px}.z-talk .z-nums{flex-direction:column}",
     ".z-talk .z-num+.z-num{border-top:3px solid #8a939f}.z-talk .z-lab{font-size:32px}.z-talk .z-val{font-size:92px}",
     /* ②レース観戦：PCの画面＝(8,96)-(1368,864) とカメラ＝(1368,264)-(1912,1072) は空けておく */
-    ".z-race .z-comments{left:8px;top:864px;width:1360px;height:208px}.z-race .z-c{font-size:32px;padding:5px 14px}",
+    ".z-race .z-comments{left:8px;top:864px;width:1360px;height:208px}.z-race .z-c{font-size:32px;padding:5px 14px}.z-race .z-c.z-long{font-size:24px}",
     ".z-race.z-cm .z-comments .z-head{font-size:22px;padding:7px 16px}.z-race.z-cm .z-cols{padding:8px}",
     ".z-race .z-stats{left:1368px;top:96px;width:544px;height:168px}.z-race .z-logo{margin:8px}",
     ".z-race .z-num+.z-num{border-left:3px solid #8a939f}.z-race .z-lab{font-size:20px}.z-race .z-val{font-size:46px}"
