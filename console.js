@@ -4012,10 +4012,21 @@
     $("mtt-day0").textContent = "今日（" + mttDate(0).slice(4, 6) + "/" + mttDate(0).slice(6) + "）";
     $("mtt-day1").textContent = "明日（" + mttDate(1).slice(4, 6) + "/" + mttDate(1).slice(6) + "）";
   }
+  /* 出走表つきの時刻表（12/29）＝得点・年齢・期別・成績を、自動取得と同じ置き場所へ入れる */
+  function mttSeed(t) {
+    if (!t || t.source !== "manual") return;
+    (t.venues || []).forEach(function (v) { (v.races || []).forEach(function (r) {
+      if (!r.racers || !r.racers.length) return;
+      var sc = {}, ag = {}, cd = {};
+      r.racers.forEach(function (p) { if (p.sc) sc[p.no] = p.sc; if (p.age) ag[p.no] = p.age; cd[p.no] = { c: p.rank || "", t: p.term || "", k: p.kyaku || "", st: p.st || [], h: "" }; });
+      predNarabiAuto[window.Derive.raceKey(v.name, r.no)] = { val: "", scores: sc, lines: [] };
+    }); });
+  }
   function mttSync() { // 時刻表が届くたび。編集中の文字は上書きしない
     var on = !!(timetable && timetable.manualMode);
     $("mtt-card").classList.toggle("hidden", !on);
     if (!on) return;
+    mttSeed(timetable);
     var n = (timetable.venues || []).length;
     $("mtt-status").textContent = n ? "今日：" + n + "場 入っています" : "⚠ 今日の時刻表が空です";
     mttShowDay();
@@ -4046,7 +4057,7 @@
       if (!j.ok) throw new Error(j.error || "保存できませんでした");
       mttDirty = false;
       msg = "✅ 保存しました（OBSの画面には最大10分で出ます）";
-      if (day === 0) { timetable = j.timetable; if (stateLoaded && sortVenuesHeld()) save(); if (state) renderAll(); autoVenueTick(); }
+      if (day === 0) { timetable = j.timetable; mttSeed(timetable); if (stateLoaded && sortVenuesHeld()) save(); if (state) renderAll(); autoVenueTick(); }
     }).catch(function (e) { msg = "❌ 保存できませんでした：" + e.message; }).then(function () {
       mttBusy = false; $("mtt-text").disabled = false; $("mtt-save").textContent = "この時刻表を使う";
       mttSync(); mttPreview();

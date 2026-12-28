@@ -5559,7 +5559,7 @@
       // 前のレースのライン行を残さない（別レースの並びが出たままになるのを防ぐ）
       var nb0 = $(ids.narabi);
       if (timetable && timetable.source === "manual") renderNarabi(vName, rNo, ids.narabi); // 12/29 時刻表の貼り付け中＝手で入れた並びだけは出す（無ければ中で隠れる）
-      else if (nb0) nb0.classList.add("hidden");
+      else if (nb0) { nb0.classList.add("hidden"); nb0.innerHTML = ""; }
       return;
     }
     var key = window.Derive.raceKey(vName, rNo);
@@ -6375,7 +6375,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
     var auto = key && narabiAuto[key] ? narabiAuto[key].val : "";
     if (key && !narabiAuto[key]) ensureNarabi(vName, rNo, key); // 得点＋並びの保険はエンドポイントから
     var groups = window.Keirin.normalize(manual || ttNarabi || auto).split(/[^0-9]+/).filter(Boolean);
-    if (!groups.length) { nb.classList.add("hidden"); return; }
+    if (!groups.length) { nb.classList.add("hidden"); nb.innerHTML = ""; return; } // 12/29 中身も消す＝CSSの display が hidden に勝ち、前のレースの並びが残って見えた
     nb.classList.remove("hidden");
     // §186 競りの2人をカッコでくくる。構造版の並び（[ライン][位置][車番]）に競りがあるときだけ使う。
     //   手で直した並びは競りを書けない＝従来どおり。文字列版と車番がずれていたら使わない（古い構造を出さない）
@@ -10814,6 +10814,16 @@ if (HJ64) document.documentElement.classList.add("hj64");
   });
   window.Sync.startPolling(function (s) { applyState(s, "poll"); });
 
+  /* 出走表つきの時刻表（12/29）＝得点・年齢・期別・成績を、自動取得と同じ置き場所へ入れる */
+  function mttSeed(t) {
+    if (!t || t.source !== "manual") return;
+    (t.venues || []).forEach(function (v) { (v.races || []).forEach(function (r) {
+      if (!r.racers || !r.racers.length) return;
+      var sc = {}, ag = {}, cd = {};
+      r.racers.forEach(function (p) { if (p.sc) sc[p.no] = p.sc; if (p.age) ag[p.no] = p.age; cd[p.no] = { c: p.rank || "", t: p.term || "", k: p.kyaku || "", st: p.st || [], h: "" }; });
+      narabiAuto[window.Derive.raceKey(v.name, r.no)] = { val: "", scores: sc, ages: ag, lines: [], cards: cd, at: Date.now() };
+    }); });
+  }
   function loadTimetable() {
     window.Sync.fetchTimetable(0).then(function (t) {
       timetable = t;
@@ -10833,6 +10843,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
         // 取得済みも60分で捨てて取り直す（欠場・補充で出走表が入れ替わるため）
         if (!hasRaceInfo(e) || (e.at && now - e.at > 3600000)) delete narabiAuto[k];
       });
+      mttSeed(t);
       renderTimers();
       renderBrb();
       renderStartList();
