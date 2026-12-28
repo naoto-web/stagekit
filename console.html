@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>配信コンソール</title>
-<link rel="stylesheet" href="console.css?v=20261222-211152">
+<link rel="stylesheet" href="console.css?v=20261229-001840">
 </head>
 <body>
 
@@ -89,6 +89,12 @@
        ⚠️本日設定の名簿・締切と違い、save()が読み戻す欄ではないのでDOMから消して問題ない -->
   <!-- 並び（9/25 Naoto「入力先のレースと予想の間に」）＝手修正＞時刻表同梱＞自動取得（OBSの②中央ラインと同じ優先順） -->
   <div class="pred-narabi hidden" id="pred-narabi"></div>
+  <!-- 並びの手入力（12/29・KEIRIN.JP停止中だけ出る）＝state.narabi に入れる -->
+  <div class="hidden" id="mtt-nb">
+    <label class="lbl">並び（ラインの間はスペース。例：147 26 35）</label>
+    <input type="text" id="mtt-nb-in" class="inp" autocomplete="off">
+    <div class="hint" id="mtt-nb-hint"></div>
+  </div>
   <!-- prep51 休憩の促し（11/26 Naoto＝並び・AIアシスタントの下、2人の予想欄のすぐ上＝買目を打つときに必ず目に入る場所） -->
   <div class="brk-nudge hidden" id="brk-nudge"></div>
   <div id="pred-forms"></div>
@@ -236,6 +242,19 @@
   <button class="btn admin-only" id="btn-save-settings">設定を保存</button>
 </details>
 
+<!-- ══════════ 時刻表の貼り付け（12/29・KEIRIN.JP停止中だけ出る。GASの KJ_PAUSED_ を false に戻すと自動で消える） ══════════ -->
+<details class="card hidden" id="mtt-card" open>
+  <summary><h2>時刻表の貼り付け</h2> <span class="h-sub" id="mtt-status"></span></summary>
+  <div class="hint">KEIRIN.JPが止まっている間だけ使います。1行に1レース「場,レース番号,発走時刻」。後ろに「,車数」を足せます（書かなければ7車。9車立ては必ず 9 を書く）。</div>
+  <div class="row gap">
+    <button class="btn small" id="mtt-day0" type="button">今日</button>
+    <button class="btn small" id="mtt-day1" type="button">明日</button>
+  </div>
+  <textarea id="mtt-text" class="inp" rows="10" placeholder="いわき平,1,10:35,9&#10;いわき平,2,11:00,9"></textarea>
+  <div class="hint" id="mtt-preview"></div>
+  <button class="btn primary" id="mtt-save" type="button">この時刻表を使う</button>
+</details>
+
 <!-- ══════════ キャンペーン ══════════
      9/24 Naoto＝応募人数を本日設定から独立したカードへ。保存はこのカードの「保存」ボタン（Enterでも可）だけ＝
      本日設定の「設定を保存」はもう応募人数を読まない（別カードの未保存入力を巻き込まないため）。
@@ -276,11 +295,11 @@
 </div>
 </main>
 
-<script src="autoupdate.js?v=20261222-211152" data-au="banner"></script>
-<script src="config.js?v=20261222-211152"></script>
-<script src="keirin.js?v=20261222-211152"></script>
-<script src="derive.js?v=20261222-211152"></script>
-<script src="sync.js?v=20261222-211152"></script>
-<script src="console.js?v=20261222-211152"></script>
+<script src="autoupdate.js?v=20261229-001840" data-au="banner"></script>
+<script src="config.js?v=20261229-001840"></script>
+<script src="keirin.js?v=20261229-001840"></script>
+<script src="derive.js?v=20261229-001840"></script>
+<script src="sync.js?v=20261229-001840"></script>
+<script src="console.js?v=20261229-001840"></script>
 </body>
 </html>

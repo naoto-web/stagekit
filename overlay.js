@@ -5555,10 +5555,11 @@
     }
     if (ids === SL_TALK || ids === SL_TK) { slKachi(el, race && race.racers && race.racers.length ? race : null); slRotLab(el, vName); } // 12/5 第2段＝行の高さの計算（fitSl2）より前に置く
     if (!race || !race.racers || !race.racers.length) {
-      el.innerHTML = '<li class="slist-empty">出走表データ取得待ち</li>';
+      el.innerHTML = '<li class="slist-empty">' + (timetable && timetable.source === "manual" ? "出走表はお休み中です" : "出走表データ取得待ち") + '</li>';
       // 前のレースのライン行を残さない（別レースの並びが出たままになるのを防ぐ）
       var nb0 = $(ids.narabi);
-      if (nb0) nb0.classList.add("hidden");
+      if (timetable && timetable.source === "manual") renderNarabi(vName, rNo, ids.narabi); // 12/29 時刻表の貼り付け中＝手で入れた並びだけは出す（無ければ中で隠れる）
+      else if (nb0) nb0.classList.add("hidden");
       return;
     }
     var key = window.Derive.raceKey(vName, rNo);
@@ -6148,7 +6149,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
     var html;
     if (!race || !race.racers || !race.racers.length) {
       html = '<div class="stc-hd"><b class="stc-vr">' + esc(vName && rNo ? vName + " " + rNo + "R" : "") +
-        '</b></div><div class="stc-empty">出走表データ取得待ち</div>';
+        '</b></div><div class="stc-empty">' + (timetable && timetable.source === "manual" ? "出走表はお休み中です" : "出走表データ取得待ち") + '</div>';
       boxes.forEach(function (b) { b.classList.remove("stc-one"); });
     } else {
       var key = window.Derive.raceKey(vName, rNo);

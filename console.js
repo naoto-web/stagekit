@@ -110,7 +110,7 @@
     if (!key) return 9;
     var parts = key.split("|");
     var race = venueRaces(parts[0]).filter(function (r) { return r.no === +parts[1]; })[0];
-    if (!race || !race.racers || !race.racers.length) return 9;
+    if (!race || !race.racers || !race.racers.length) return (race && race.cars) || 9; // cars＝時刻表の貼り付け（12/29）
     var maxNo = 0;
     // 旧実装①7車/9車の二択で6車を7車に丸め（FB43）②keirin.jpは空枠・欠場スロットを返すことがあり
     // 実車番最大だと9に化ける（FB45＝名古屋6R実バグ）→名前入りスロットのみ数える
@@ -1019,6 +1019,7 @@
       pinNote = "　📌固定中" + (liveKey && liveKey !== key ? "（放送は " + liveKey.replace("|", " ") + "R）" : "");
     }
     $("pred-target").textContent = (key ? key.replace("|", " ") + "R（" + autoCars(key) + "車）" : "（場・レース未選択）") + pinNote;
+    mttNbSync(key); // 並びの手入力（12/29）
     renderPredNarabi(key);
     var wrap = $("pred-forms");
     if (!key) { wrap.innerHTML = ""; return; }
@@ -3922,6 +3923,7 @@
   function loadTimetable() {
     window.Sync.fetchTimetable(0).then(function (t) {
       timetable = t;
+      mttSync(); // 時刻表の貼り付け（12/29）
       // 押した順で保存済みの本日の場（9/26以前・旧版コンソールの操作）も開催順へ。stateが読めるまでは触らない
       if (stateLoaded && sortVenuesHeld()) save();
       renderAll();
@@ -3933,6 +3935,124 @@
   }
   loadTimetable();
   setInterval(loadTimetable, window.APP_CONFIG.TT_POLL_MS || 600000);
+
+  /* ══════════ 時刻表の貼り付け（12/29 Naoto・KEIRIN.JP停止中のつなぎ） ══════════
+     GASが manualMode を返す間だけカードを出す。1行＝場,R,発走[,車数[,グレード]]（前のタイマー用CSVがそのまま使える） */
+  var MTT_VENUES = "函館 青森 いわき平 弥彦 前橋 取手 宇都宮 大宮 西武園 京王閣 立川 松戸 千葉 川崎 平塚 小田原 伊東 静岡 名古屋 岐阜 大垣 豊橋 富山 松阪 四日市 福井 奈良 向日町 和歌山 岸和田 玉野 広島 防府 高松 小松島 高知 松山 小倉 久留米 武雄 佐世保 別府 熊本".split(" ");
+  /* 並びの手入力（12/29）＝「147 26 35」。確定（Enter・欄を離れる）で state.narabi に保存＝OBSに即反映。空にすると消える */
+  function mttNbSync(key) {
+    var on = !!(key && timetable && timetable.manualMode), el = $("mtt-nb-in");
+    $("mtt-nb").classList.toggle("hidden", !on);
+    if (!on || (document.activeElement === el && el.getAttribute("data-key") === key)) return;
+    if (el.getAttribute("data-key") !== key) $("mtt-nb-hint").textContent = "";
+    el.setAttribute("data-key", key);
+    el.value = (state.narabi || {})[key] || "";
+  }
+  $("mtt-nb-in").addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.isComposing) this.blur(); });
+  $("mtt-nb-in").addEventListener("change", function () {
+    var key = this.getAttribute("data-key"), hint = $("mtt-nb-hint");
+    if (!key || !state) return;
+    var g = this.value.normalize("NFKC").split(/[^0-9]+/).filter(Boolean), all = g.join(""), n = autoCars(key), bad = "";
+    all.split("").forEach(function (c, i) { if (+c < 1 || +c > n) bad = c + "番車はいません（" + n + "車立て）"; else if (all.indexOf(c) !== i) bad = c + "番車が2回あります"; });
+    if (bad) { hint.textContent = "❌ 保存していません：" + bad; return; }
+    if (!state.narabi) state.narabi = {};
+    if (g.length) state.narabi[key] = g.join(" "); else delete state.narabi[key];
+    this.value = g.join(" ");
+    hint.textContent = !g.length ? "並びを消しました" : all.length < n ? "✅ 保存しました（⚠ " + (n - all.length) + "車ぶん入っていません）" : "✅ 保存しました";
+    save(); renderAll();
+  });
+  var mttDay = 0, mttDirty = false, mttBusy = false, mttSeq = 0;
+  function mttDate(day) { var d = new Date(); d.setDate(d.getDate() + day); return "" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+  function mttParse(text) {
+    var by = {}, order = [], errors = [], warns = [];
+    String(text || "").split(/\r?\n/).forEach(function (raw, i) {
+      var line = raw.normalize("NFKC").replace(/^\uFEFF/, "").replace(/、/g, ",").trim();
+      if (!line || /^venue\s*,/i.test(line)) return;
+      var c = line.split(/[,\t]/).map(function (x) { return x.trim(); });
+      var name = c[0], no = +String(c[1] || "").replace(/R$/i, ""), tm = String(c[2] || "").match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+      var cars = c[3] ? +c[3].replace(/車$/, "") : 7;
+      var bad = !name || name.length > 10 || /[|<>"&]/.test(name) ? "場名" : !(no >= 1 && no <= 12 && no % 1 === 0) ? "レース番号" :
+        !tm || +tm[1] > 23 || +tm[2] > 59 ? "発走時刻" : !(cars >= 4 && cars <= 9 && cars % 1 === 0) ? "車数" : "";
+      if (bad) { errors.push((i + 1) + "行目の" + bad + "が読めません：" + line); return; }
+      if (!by[name]) {
+        by[name] = { name: name, grade: "", races: [] }; order.push(name);
+        if (MTT_VENUES.indexOf(name) < 0) warns.push("「" + name + "」は競輪場の名前と一致しません（打ち間違いでないか確認）");
+      }
+      if (by[name].races.some(function (r) { return r.no === no; })) { errors.push((i + 1) + "行目：" + name + no + "Rが2回あります"); return; }
+      if (c[4]) by[name].grade = c[4].slice(0, 20);
+      by[name].races.push({ no: no, start: pad2(+tm[1]) + ":" + tm[2], cars: cars });
+    });
+    var venues = order.map(function (n) { by[n].races.sort(function (a, b) { return a.no - b.no; }); return by[n]; });
+    venues.forEach(function (v) {
+      for (var i = 1; i < v.races.length; i++) if (timeToSec(v.races[i].start) <= timeToSec(v.races[i - 1].start)) warns.push(v.name + v.races[i].no + "Rの時刻が前のレースより早い（または同じ）です");
+      if (v.races[0].no !== 1 || v.races[v.races.length - 1].no !== v.races.length) warns.push(v.name + "のレース番号が飛んでいます");
+    });
+    return { venues: venues, errors: errors, warns: warns };
+  }
+  function mttText(t) {
+    var out = [];
+    ((t && t.source === "manual" && t.venues) || []).forEach(function (v) {
+      v.races.forEach(function (r) { out.push([v.name, r.no, r.start, r.cars || 7].concat(v.grade ? [v.grade] : []).join(",")); });
+    });
+    return out.join("\n");
+  }
+  function mttPreview() {
+    var p = mttParse($("mtt-text").value), el = $("mtt-preview");
+    el.innerHTML = p.errors.map(function (x) { return "❌ " + esc(x); }).concat(p.warns.map(function (x) { return "⚠ " + esc(x); }),
+      p.venues.map(function (v) {
+        var cs = v.races.map(function (r) { return r.cars; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join("・");
+        return esc(v.name) + "　" + v.races.length + "レース　" + v.races[0].start + "〜" + v.races[v.races.length - 1].start + "　" + cs + "車";
+      })).join("<br>");
+    $("mtt-save").disabled = mttBusy || !!p.errors.length || !p.venues.length;
+    return p;
+  }
+  function mttShowDay() {
+    $("mtt-day0").classList.toggle("primary", mttDay === 0);
+    $("mtt-day1").classList.toggle("primary", mttDay === 1);
+    $("mtt-day0").textContent = "今日（" + mttDate(0).slice(4, 6) + "/" + mttDate(0).slice(6) + "）";
+    $("mtt-day1").textContent = "明日（" + mttDate(1).slice(4, 6) + "/" + mttDate(1).slice(6) + "）";
+  }
+  function mttSync() { // 時刻表が届くたび。編集中の文字は上書きしない
+    var on = !!(timetable && timetable.manualMode);
+    $("mtt-card").classList.toggle("hidden", !on);
+    if (!on) return;
+    var n = (timetable.venues || []).length;
+    $("mtt-status").textContent = n ? "今日：" + n + "場 入っています" : "⚠ 今日の時刻表が空です";
+    mttShowDay();
+    if (mttDay === 0 && !mttDirty && !mttBusy) { $("mtt-text").value = mttText(timetable); mttPreview(); }
+  }
+  function mttPick(day) {
+    if (mttBusy || day === mttDay) return;
+    if (mttDirty && !window.confirm("書きかけの時刻表を消して、日にちを切り替えますか？")) return;
+    mttDay = day; mttDirty = false; mttShowDay();
+    var seq = ++mttSeq;
+    if (day === 0) { mttSync(); return; }
+    $("mtt-text").value = ""; mttPreview();
+    window.Sync.fetchTimetable(1).then(function (t) {
+      if (seq !== mttSeq || mttDay !== 1 || mttDirty) return;
+      $("mtt-text").value = mttText(t); mttPreview();
+    }).catch(function () { if (seq === mttSeq) $("mtt-preview").textContent = "明日の分を読めませんでした（貼り付けはできます）"; });
+  }
+  $("mtt-day0").addEventListener("click", function () { mttPick(0); });
+  $("mtt-day1").addEventListener("click", function () { mttPick(1); });
+  $("mtt-text").addEventListener("input", function () { mttDirty = true; mttPreview(); });
+  $("mtt-save").addEventListener("click", function () {
+    var p = mttPreview(), day = mttDay;
+    if (p.errors.length || !p.venues.length || mttBusy) return;
+    if (!KEY) { $("mtt-preview").textContent = "書込キーが未設定のため保存できません"; return; }
+    mttBusy = true; $("mtt-save").disabled = true; $("mtt-text").disabled = true; $("mtt-save").textContent = "保存中…";
+    var msg = "";
+    window.Sync.post({ key: KEY, action: "setManualTT", date: mttDate(day), venues: p.venues }).then(function (j) {
+      if (!j.ok) throw new Error(j.error || "保存できませんでした");
+      mttDirty = false;
+      msg = "✅ 保存しました（OBSの画面には最大10分で出ます）";
+      if (day === 0) { timetable = j.timetable; if (stateLoaded && sortVenuesHeld()) save(); if (state) renderAll(); autoVenueTick(); }
+    }).catch(function (e) { msg = "❌ 保存できませんでした：" + e.message; }).then(function () {
+      mttBusy = false; $("mtt-text").disabled = false; $("mtt-save").textContent = "この時刻表を使う";
+      mttSync(); mttPreview();
+      $("mtt-preview").innerHTML = esc(msg) + "<br>" + $("mtt-preview").innerHTML;
+    });
+  });
 
   /* §129（10/8 えーす要望「欠車なら買い目に反映されないように」）本日の欠車一覧を5分ごとにGASから読み、
      変わったときだけ state.absent（{date, races:{"場|R":[車番]}}）へ書いて保存＝OBS・点数・合成・的中判定が欠車絡みの組を外す。
