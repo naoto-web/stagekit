@@ -54,7 +54,9 @@
   if (!ZEROINV) window.DERIVE_ZEROINV_OFF = true;
   function fmtCount(sec) {
     if (sec < 0) sec = 0;
-    return pad2(Math.floor(sec / 60)) + ":" + pad2(sec % 60);
+    var m = Math.floor(sec / 60);
+    if (m >= 60) return Math.floor(m / 60) + ":" + pad2(m % 60) + ":" + pad2(sec % 60); // 12/29 100分以上で頭の数字が欠けていた（433分→「33」）＝OBSのタイマーと同じ形に
+    return pad2(m) + ":" + pad2(sec % 60);
   }
 
   var state = null;
@@ -3961,6 +3963,7 @@
     hint.textContent = !g.length ? "並びを消しました" : all.length < n ? "✅ 保存しました（⚠ " + (n - all.length) + "車ぶん入っていません）" : "✅ 保存しました";
     save(); renderAll();
   });
+  var mttOpened = false; // ふだんは閉じておき、時刻表が空のときだけ1回自動で開く（12/29 Naoto）
   var mttDay = 0, mttDirty = false, mttBusy = false, mttSeq = 0;
   function mttDate(day) { var d = new Date(); d.setDate(d.getDate() + day); return "" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
   function mttParse(text) {
@@ -4028,6 +4031,7 @@
     if (!on) return;
     mttSeed(timetable);
     var n = (timetable.venues || []).length;
+    if (!n && !mttOpened) { mttOpened = true; $("mtt-card").open = true; }
     $("mtt-status").textContent = n ? "今日：" + n + "場 入っています" : "⚠ 今日の時刻表が空です";
     mttShowDay();
     if (mttDay === 0 && !mttDirty && !mttBusy) { $("mtt-text").value = mttText(timetable); mttPreview(); }
