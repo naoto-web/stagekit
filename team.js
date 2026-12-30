@@ -47,25 +47,34 @@
     var t = s.team, p = t.key.split("|"), abs = window.Derive.absentOf ? window.Derive.absentOf(s, t.key) : [];
     var parsed = K.parsePrediction(t.text, "3連単", t.cars || 9, abs), r = (s.results || {})[t.key], hits = [];
     if (r && !r.missAuto) hits = K.settle(parsed, 0, r.orders && r.orders.length ? r.orders : r.order, r.payouts || []).hits;
-    var rows = parsed.lines.map(function (l) {
+    var cells = parsed.lines.map(function (l) {
       if (!l.ok) return '<div class="tb-row tb-memo">' + esc(l.memo || l.raw) + "</div>";
       var h = l.cut ? null : hits.filter(function (x) { return x.type === l.type && l.combos.some(function (c) { return K.comboLabel(l.type, c) === x.comboLabel; }); })[0];
       return '<div class="tb-row' + (l.cut ? " tb-cut" : "") + (h ? " tb-hit" : "") + '">' + (l.cut ? '<span class="tb-lab">切</span>' : "") + chips(l.cut ? l.rawRest : String(l.raw).trim(), h && h.combo) + "</div>";
-    }).join("");
+    });
+    // 名前（買い目でない行）は、すぐ下の買い目とひとかたまりにする＝列の境目で名前と買い目が離れない（12/30）
+    var rows = "", i = 0, k;
+    while (i < cells.length) {
+      k = 1;
+      if (!parsed.lines[i].ok) while (k < 4 && i + k < cells.length && parsed.lines[i + k].ok) k++;
+      rows += k > 1 ? '<div class="tb-grp" data-n="' + k + '" style="grid-row:span ' + k + '">' + cells.slice(i, i + k).join("") + "</div>" : cells[i];
+      i += k;
+    }
     var top = hits[0], meta = parsed.points ? "合計 " + parsed.points.toLocaleString("ja-JP") + "点" : "";
     if (+t.invest > 0) meta += (meta ? "　" : "") + "投資 ¥" + (+t.invest).toLocaleString("ja-JP");
     return '<div class="tb-head"><b>俺たちの買い目</b>' + (scene === "talk" ? '<span class="tb-race">' + esc(p[0] + " " + p[1] + "R") + (t.title ? "　" + esc(t.title) : "") + "</span>" : "") +
       '<span class="tb-meta">' + (top ? '<em>🎯 的中！' + (top.mult ? " " + top.mult.toLocaleString("ja-JP") + "倍" : "") + "</em>" : meta) + '</span></div><div class="tb-body"><div class="tb-list">' + rows + "</div></div>";
   }
   function fit(el) { // 入る中でいちばん大きい字にする（列は行数に合わせて1〜4）
-    var body = el.querySelector(".tb-body"), list = el.querySelector(".tb-list"), n = list.children.length, best = [0, 1];
-    for (var c = 1; c <= Math.min(4, n); c++) {
-      list.style.gridTemplateRows = "repeat(" + Math.ceil(n / c) + ", auto)";
+    var body = el.querySelector(".tb-body"), list = el.querySelector(".tb-list"), n = list.querySelectorAll(".tb-row").length, min = 1, best = [0, n];
+    list.querySelectorAll(".tb-grp").forEach(function (g) { min = Math.max(min, +g.getAttribute("data-n")); });
+    for (var r = n; r >= Math.max(min, Math.ceil(n / 4)); r--) {
+      list.style.gridTemplateRows = "repeat(" + r + ", auto)";
       var lo = 12, hi = scene === "talk" ? 84 : 60;
       while (lo < hi) { var m = Math.ceil((lo + hi) / 2); list.style.fontSize = m + "px"; if (list.scrollWidth <= body.clientWidth - 24 && list.scrollHeight <= body.clientHeight - 8) lo = m; else hi = m - 1; }
-      if (lo > best[0]) best = [lo, c];
+      if (lo > best[0]) best = [lo, r];
     }
-    list.style.gridTemplateRows = "repeat(" + Math.ceil(n / best[1]) + ", auto)"; list.style.fontSize = best[0] + "px";
+    list.style.gridTemplateRows = "repeat(" + best[1] + ", auto)"; list.style.fontSize = best[0] + "px";
   }
   function draw() {
     try {
@@ -86,6 +95,7 @@
     '#team-buy .tb-body{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}' +
     '#team-buy .tb-list{display:grid;grid-auto-flow:column;gap:.28em 1.2em;width:max-content}' +
     '#team-buy .tb-row{display:flex;align-items:center;white-space:nowrap;font-weight:900;color:#14204a;padding:.04em .12em;border-radius:.15em}' +
+    '#team-buy .tb-grp{display:flex;flex-direction:column;justify-content:center;gap:.12em}' +
     '#team-buy .car{width:.92em;height:1.12em;font-size:1em;border-radius:.13em;margin:0 .03em;flex:none}' +
     '#team-buy .tb-sep{font-size:.55em;color:#5b6785;padding:0 .1em}#team-buy .tb-gap{width:.35em}#team-buy .tb-lab{font-size:.5em;background:#14204a;color:#fff;border-radius:.2em;padding:.15em .35em;margin-right:.4em}' +
     '#team-buy .tb-w{font-size:.8em;line-height:1.3;border:.06em solid #8b93a7;background:#d5d9e2;border-radius:.16em;padding:0 .14em}#team-buy .tb-txt,#team-buy .tb-memo{font-size:.6em}' +
