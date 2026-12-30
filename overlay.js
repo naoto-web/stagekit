@@ -6084,7 +6084,13 @@ if (HJ64) document.documentElement.classList.add("hj64");
     });
     if (SP28CXL) { // 後のレースの結果がもう入っているのに結果の無いレース＝中止（または不成立）
       var lastDoneNo = -1; rows.forEach(function (x) { if (!x.wait && x.no > lastDoneNo) lastDoneNo = x.no; });
-      rows.forEach(function (x) { if (x.wait && x.no < lastDoneNo) { x.wait = false; x.cxl = true; } });
+      // 12/30 Naoto：KEIRIN.JP停止中（時刻表が手入力）は、結果が取れていないだけのレース（結果なし・仮の不的中 missAuto）を中止と書かず空欄のまま
+      var rsM = timetable.manualMode || timetable.source === "manual" ? state.results || {} : null;
+      rows.forEach(function (x) {
+        if (!x.wait || x.no >= lastDoneNo) return;
+        if (rsM) { var rr = rsM[window.Derive.raceKey(v.name, x.no)]; if (!rr || rr.missAuto) return; }
+        x.wait = false; x.cxl = true;
+      });
     }
     if (rows.length > capN) { // 入りきらない＝終わったレースの古い方から外す（まだのレースは3つ残す）
       var nDone = rows.filter(function (x) { return !x.wait; }).length;
