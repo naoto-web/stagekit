@@ -3697,6 +3697,7 @@
 
   /* ---------- 描画一括 ---------- */
   function renderAll() {
+    teamRender(); // 12/29 俺たちの買い目
     if (ensureSubDefaults()) save(); // 安全網（時刻表の到着後など）。save() は renderAll を呼ばないので再帰しない
     renderVenueRow();
     renderCampQuick();
@@ -3941,6 +3942,39 @@
   /* ══════════ 時刻表の貼り付け（12/29 Naoto・KEIRIN.JP停止中のつなぎ） ══════════
      GASが manualMode を返す間だけカードを出す。1行＝場,R,発走[,車数[,グレード]]（前のタイマー用CSVがそのまま使える） */
   var MTT_VENUES = "函館 青森 いわき平 弥彦 前橋 取手 宇都宮 大宮 西武園 京王閣 立川 松戸 千葉 川崎 平塚 小田原 伊東 静岡 名古屋 岐阜 大垣 豊橋 富山 松阪 四日市 福井 奈良 向日町 和歌山 岸和田 玉野 広島 防府 高松 小松島 高知 松山 小倉 久留米 武雄 佐世保 別府 熊本".split(" ");
+  /* ══════════ 俺たちの買い目（12/29 侑司の依頼・KEIRINグランプリ用） ══════════
+     state.team に入れて保存するだけ＝予想・精算（preds）とは別。書きかけは「画面に出す」を押すまでOBSに出ない */
+  var TEAM_DAYS = ["20261230"], teamDirty = false, teamRaceSig = "";
+  function teamOn() { return params.get("team") === "1" || TEAM_DAYS.indexOf(todayStr()) >= 0 || !!(window.APP_CONFIG && window.APP_CONFIG.IS_TEST_BACKEND); }
+  function teamInvest() { return +String($("team-invest").value).normalize("NFKC").replace(/[^0-9]/g, "") || 0; }
+  function teamInfo() {
+    var key = $("team-race").value, p = window.Keirin.parsePrediction($("team-text").value, "3連単", autoCars(key), window.Derive.absentOf(state, key));
+    var bad = p.lines.filter(function (l) { return !l.ok; }).map(function (l) { return l.memo || l.raw; }), t = state.team;
+    $("team-info").textContent = (p.points ? "合計 " + p.points + "点" : "") + (bad.length ? "　⚠ 買い目として読めない行（文字のまま出ます）：" + bad.join(" ／ ") : "") + (teamDirty && t && t.on ? "　✏ まだ画面には出ていない変更があります" : "");
+    $("team-show").textContent = t && t.on ? "画面の内容を更新" : "画面に出す";
+    $("team-show").disabled = !key || !$("team-text").value.trim();
+    $("team-hide").disabled = !(t && t.on);
+    $("team-status").textContent = t && t.on ? "📺 出しています" : "出していません";
+  }
+  function teamRender() {
+    var on = !!(state && stateLoaded && timetable && teamOn());
+    $("team-card").classList.toggle("hidden", !on);
+    if (!on) return;
+    var t = state.team && state.team.date === state.date ? state.team : null, sel = $("team-race"), keys = [], def = "";
+    (timetable.venues || []).forEach(function (v) { v.races.forEach(function (r) { keys.push([v.name + "|" + r.no, v.name + " " + r.no + "R（" + r.start + "）"]); if (v.name === "いわき平") def = v.name + "|" + r.no; }); });
+    var sig = JSON.stringify(keys), cur = sel.value;
+    if (sig !== teamRaceSig) { teamRaceSig = sig; sel.innerHTML = keys.map(function (k) { return '<option value="' + esc(k[0]) + '">' + esc(k[1]) + "</option>"; }).join(""); sel.value = cur || def; }
+    if (!teamDirty && t) { sel.value = t.key; $("team-text").value = t.text; $("team-invest").value = t.invest ? t.invest.toLocaleString("ja-JP") : ""; }
+    teamInfo();
+  }
+  ["team-race", "team-text", "team-invest"].forEach(function (id) { $(id).addEventListener("input", function () { teamDirty = true; teamInfo(); }); });
+  $("team-show").addEventListener("click", function () {
+    var key = $("team-race").value; if (!key || !$("team-text").value.trim()) return;
+    state.team = { date: state.date, key: key, title: state.date === "20261230" && key.indexOf("いわき平|") === 0 && key === teamLast("いわき平") ? "KEIRINグランプリ2026" : "", text: $("team-text").value.trim(), invest: teamInvest(), cars: autoCars(key), on: true };
+    teamDirty = false; save(); teamRender();
+  });
+  $("team-hide").addEventListener("click", function () { if (!state.team) return; state.team.on = false; teamDirty = false; save(); teamRender(); });
+  function teamLast(name) { var r = venueRaces(name); return r.length ? name + "|" + r[r.length - 1].no : ""; }
   /* 並びの手入力（12/29）＝「147 26 35」。確定（Enter・欄を離れる）で state.narabi に保存＝OBSに即反映。空にすると消える */
   function mttNbSync(key) {
     var on = !!(key && timetable && timetable.manualMode), el = $("mtt-nb-in");

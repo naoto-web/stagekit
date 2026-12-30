@@ -6420,6 +6420,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
      入り切らないぶんは fitNarabi（行ごと縮小・FB44）が最後に吸収する */
   /* 9/26 Naoto「並びが長くて入り切らない日は🔥noteの札を🔥だけに」＝まず🔥noteのまま置く→文字を縮めないと入らなかったら
      body.rbn-compact（「note」の字を消す）を付けて置き直す。同じ同期処理の中なので画面にちらつきは出ない */
+  window.fitRaceLineNow = function () { fitRaceLine(); }; // 俺たちの買い目（team.js）が出る・消えるときに並びの窓を測り直す（12/30）
   function fitRaceLine() {
     document.body.classList.remove("rbn-compact");
     fitRaceLineOnce();
@@ -10779,6 +10780,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
     checkNewHits();
     if (STKWAIT) { try { renderStreakChips(); } catch (e) {} } // #30
     celebrateCheck(state); // §182 登録者のお祝い
+    if (window.TeamBuy) window.TeamBuy.state(state); // 12/29 俺たちの買い目（team.js）
   }
 
   function renderAll() {
@@ -10844,6 +10846,7 @@ if (HJ64) document.documentElement.classList.add("hj64");
         if (!hasRaceInfo(e) || (e.at && now - e.at > 3600000)) delete narabiAuto[k];
       });
       mttSeed(t);
+      if (window.TeamBuy) window.TeamBuy.timetable(t);
       renderTimers();
       renderBrb();
       renderStartList();

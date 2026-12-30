@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>配信コンソール</title>
-<link rel="stylesheet" href="console.css?v=20261229-014607">
+<link rel="stylesheet" href="console.css?v=20261230-114619">
 </head>
 <body>
 
@@ -76,6 +76,23 @@
 <!-- #45（11/28 Naoto）配信者へのメッセージ＝あるときだけ出る（中身は console.js の renderNMsg・送り主は出さない）。
      🔄11/28 Naoto「配信タブと予想入力タブの間が気づきやすい」＝一番上から移した -->
 <div class="n-msg hidden" id="n-msg" role="alert" aria-live="assertive"></div>
+
+<!-- ══════════ 俺たちの買い目（12/29 侑司の依頼・KEIRINグランプリ用）＝12/30 とテスト接続だけ出る。画面は team.js ══════════ -->
+<details class="card hidden" id="team-card" open>
+  <summary><h2>🏆 俺たちの買い目</h2> <span class="h-sub" id="team-status"></span></summary>
+  <div class="hint">チームで1つの買い目を、①トークと②レース観戦の予想の場所に大きく出します。ふだんの予想・投資・回収には混ざりません。</div>
+  <label class="lbl">レース</label>
+  <select id="team-race" class="inp"></select>
+  <label class="lbl">買い目（1行に1つ。例：1-23-全）</label>
+  <textarea id="team-text" class="inp big" rows="5"></textarea>
+  <label class="lbl">買った金額（円・空なら画面に出ません）</label>
+  <input type="text" id="team-invest" class="inp" inputmode="numeric" autocomplete="off">
+  <div class="hint" id="team-info"></div>
+  <div class="row gap">
+    <button class="btn primary" id="team-show" type="button">画面に出す</button>
+    <button class="btn" id="team-hide" type="button">引っ込める</button>
+  </div>
+</details>
 
 <!-- ══════════ 予想入力 ══════════ -->
 <details class="card" open>
@@ -295,11 +312,11 @@
 </div>
 </main>
 
-<script src="autoupdate.js?v=20261229-014607" data-au="banner"></script>
-<script src="config.js?v=20261229-014607"></script>
-<script src="keirin.js?v=20261229-014607"></script>
-<script src="derive.js?v=20261229-014607"></script>
-<script src="sync.js?v=20261229-014607"></script>
-<script src="console.js?v=20261229-014607"></script>
+<script src="autoupdate.js?v=20261230-114619" data-au="banner"></script>
+<script src="config.js?v=20261230-114619"></script>
+<script src="keirin.js?v=20261230-114619"></script>
+<script src="derive.js?v=20261230-114619"></script>
+<script src="sync.js?v=20261230-114619"></script>
+<script src="console.js?v=20261230-114619"></script>
 </body>
 </html>
