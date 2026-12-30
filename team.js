@@ -43,9 +43,47 @@
       return '<span class="' + (t.t === "label" ? "tb-lab" : "tb-txt") + '">' + esc(t.v) + "</span>";
     }).join("");
   }
+  /* みんなの買い目を1つにまとめる（12/30 Naoto）＝名前の行があるときだけ。名前を消し、重なった目を1回にして、短い形（BOX・流し）に組み直す。
+     組み直した目が元と1つでも違えば null＝元の書き方のまま名前だけ消して出す */
+  function merge(parsed, cars, abs) {
+    var R = {}, all = [], out = [], n0, c, a, i;
+    if (!parsed.lines.some(function (l) { return !l.ok; }) || !parsed.points) return "";
+    var ok = parsed.lines.filter(function (l) { return l.ok && !l.cut && l.points; });
+    if (ok.some(function (l) { return l.type !== "3連単"; })) return null;
+    ok.forEach(function (l) { l.combos.forEach(function (x) { R[x.join("-")] = 1; }); });
+    n0 = Object.keys(R).sort().join();
+    for (c = 1; c <= cars; c++) all.push(c);
+    function bits(m) { return all.filter(function (x) { return m >> (x - 1) & 1; }); }
+    function perms(s) { var o = []; s.forEach(function (x) { s.forEach(function (y) { s.forEach(function (z) { if (x !== y && y !== z && x !== z) o.push(x + "-" + y + "-" + z); }); }); }); return o; }
+    function take(ks) { ks.forEach(function (k) { delete R[k]; }); }
+    for (;;) { // ①BOX（大きい順）
+      var bx = null;
+      for (i = 7; i < 1 << cars; i++) { var s = bits(i); if (s.length < 3 || (bx && s.length <= bx.length)) continue; if (perms(s).every(function (k) { return R[k]; })) bx = s; }
+      if (!bx) break;
+      out.push(bx.join("") + "BOX"); take(perms(bx));
+    }
+    for (a = 1; a <= cars; a++) for (;;) { // ②1着ごとの流し（いちばん多く入る形から）
+      var best = null;
+      for (i = 1; i < 1 << cars; i++) {
+        var B = bits(i); if (B.indexOf(a) >= 0) continue;
+        var C = all.filter(function (z) { return z !== a && (B.length > 1 || z !== B[0]) && B.every(function (b) { return b === z || R[a + "-" + b + "-" + z]; }); });
+        var ks = []; B.forEach(function (b) { C.forEach(function (z) { if (b !== z) ks.push(a + "-" + b + "-" + z); }); });
+        if (B.some(function (b) { return !C.some(function (z) { return z !== b; }); })) continue;
+        if (ks.length && (!best || ks.length > best.ks.length || (ks.length === best.ks.length && B.length + C.length < best.w))) best = { ks: ks, w: B.length + C.length, B: B, C: C };
+      }
+      if (!best) break;
+      out.push(a + "-" + (best.B.length === cars - 1 ? "全" : best.B.join("")) + "-" + (best.C.length === cars - (best.B.length > 1 ? 1 : 2) && best.C.length > 2 ? "全" : best.C.join(""))); take(best.ks);
+    }
+    var txt = out.join("\n"), chk = {}, pts = 0;
+    K.parsePrediction(txt, "3連単", cars, abs).lines.forEach(function (l) { (l.combos || []).forEach(function (x) { chk[x.join("-")] = 1; pts++; }); });
+    var keys = Object.keys(chk).sort();
+    return keys.join() === n0 && pts === keys.length ? txt : null;
+  }
   function html(s) {
     var t = s.team, p = t.key.split("|"), abs = window.Derive.absentOf ? window.Derive.absentOf(s, t.key) : [];
-    var parsed = K.parsePrediction(t.text, "3連単", t.cars || 9, abs), r = (s.results || {})[t.key], hits = [];
+    var parsed = K.parsePrediction(t.text, "3連単", t.cars || 9, abs), r = (s.results || {})[t.key], hits = [], mg = merge(parsed, t.cars || 9, abs);
+    if (mg === null) mg = parsed.lines.filter(function (l) { return l.ok; }).map(function (l) { return l.raw; }).join("\n");
+    if (mg) parsed = K.parsePrediction(mg, "3連単", t.cars || 9, abs);
     if (r && !r.missAuto) hits = K.settle(parsed, 0, r.orders && r.orders.length ? r.orders : r.order, r.payouts || []).hits;
     var cells = parsed.lines.map(function (l) {
       if (!l.ok) return '<div class="tb-row tb-memo">' + esc(l.memo || l.raw) + "</div>";
@@ -102,6 +140,6 @@
     '#team-buy .tb-cut{background:#d9dce3;opacity:.85}#team-buy .tb-hit{background:#ffe45c;box-shadow:0 0 .35em #ffb300}' +
     'html.team-on #scene-race .rb-line{left:226px!important;width:730px!important}';
   document.head.appendChild(css);
-  window.TeamBuy = { state: function (s) { last = s; draw(); }, timetable: function (t) { tt = t; draw(); } };
+  window.TeamBuy = { merge: merge, state: function (s) { last = s; draw(); }, timetable: function (t) { tt = t; draw(); } };
   setInterval(draw, 5000);
 })();
